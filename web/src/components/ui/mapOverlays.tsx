@@ -1,4 +1,4 @@
-import { Calendar, SlidersHorizontal, X } from "lucide-react";
+import { Calendar, MapPin, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { WasteClass } from "../../types/types";
 
@@ -38,6 +38,8 @@ interface MapOverlaysProps {
   drawerOpen: boolean;
   viewMode: MapViewMode;
   setViewMode: (mode: MapViewMode) => void;
+  showReportPins: boolean;
+  setShowReportPins: (show: boolean) => void;
 }
 
 export const MapOverlays = ({
@@ -50,6 +52,8 @@ export const MapOverlays = ({
   drawerOpen,
   viewMode,
   setViewMode,
+  showReportPins,
+  setShowReportPins,
 }: MapOverlaysProps) => {
   const dateInputRef = useRef<HTMLInputElement | null>(null);
   const [expanded, setExpanded] = useState<ExpandedOverlay>(null);
@@ -162,6 +166,34 @@ export const MapOverlays = ({
                 Jan 1 – {selectedDate.toLocaleString("default", { month: "short" })} {selectedDate.getFullYear()}, all history this year
               </p>
             )}
+            {/* Layer switch: verified-report markers sit on top of the survey
+                hexes, so hiding them declutters a busy map without touching
+                the detection window or the area statistics. */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showReportPins}
+              aria-label="Report pins"
+              onClick={() => setShowReportPins(!showReportPins)}
+              className="mt-3 w-full flex items-center justify-between gap-3 pt-3 border-t border-slate-200/80 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-blue-500"
+            >
+              <span className="flex items-center gap-1.5 text-xs font-black uppercase text-slate-500">
+                <MapPin size={12} className="text-[#005D90]" aria-hidden="true" />
+                Report Pins
+              </span>
+              <span
+                aria-hidden="true"
+                className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-150 motion-reduce:transition-none ${
+                  showReportPins ? "bg-blue-600" : "bg-slate-300"
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0 h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-150 motion-reduce:transition-none ${
+                    showReportPins ? "translate-x-4" : "translate-x-0.5"
+                  }`}
+                />
+              </span>
+            </button>
             {/* Mobile collapse affordance (dismiss = also outside-tap). */}
             <button
               type="button"

@@ -212,6 +212,16 @@ export default function Maps() {
     return saved ? parseInt(saved) : 2;
   });
 
+  // Verified-report pin layer is user-toggleable (defaults on) and remembers
+  // the choice like the threshold slider does.
+  const [showReportPins, setShowReportPinsState] = useState(
+    () => localStorage.getItem("mapShowReportPins") !== "0",
+  );
+  const setShowReportPins = useCallback((show: boolean) => {
+    setShowReportPinsState(show);
+    localStorage.setItem("mapShowReportPins", show ? "1" : "0");
+  }, []);
+
   // Perf (Heavy Lifter migration): hexbins are aggregated server-side by
   // PostGIS; the web client no longer downloads every raw detection just to
   // turf-hexbin it in the browser. One small payload per settled filter.
@@ -771,7 +781,7 @@ export default function Maps() {
                 />
               ))}
 
-            {reportGeoJSON && (
+            {showReportPins && reportGeoJSON && (
               <GeoJSON
                 key={`reports-${reportGeoJSON.features.length}`}
                 data={reportGeoJSON as any}
@@ -824,6 +834,8 @@ export default function Maps() {
             drawerOpen={drawerOpen}
             viewMode={viewMode}
             setViewMode={setViewMode}
+            showReportPins={showReportPins}
+            setShowReportPins={setShowReportPins}
           />
         </div>
 

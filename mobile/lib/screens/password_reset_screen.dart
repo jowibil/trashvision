@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:TrashVision/services/api_client.dart' show userMessage;
 import 'package:TrashVision/services/auth_service.dart';
 import '../config/theme.dart';
+import '../utils/auth_validators.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -70,11 +71,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       return;
     }
 
-    final bool isValidEmail = RegExp(
-      r'^[^@]+@[^@]+\.[^@]+$',
-    ).hasMatch(email);
-
-    if (!isValidEmail) {
+    if (!isValidEmail(email)) {
       _showStatus("Please enter a valid email format.");
       return;
     }
@@ -107,8 +104,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       _showStatus("Enter the 6-digit code.");
       return;
     }
-    if (newPass.length < 8) {
-      _showStatus("Password must be at least 8 characters.");
+    // Same length policy as registration and the API (this screen used to
+    // require 8 while sign-up required 6, and the server accepted either).
+    final passwordError = validatePassword(newPass);
+    if (passwordError != null) {
+      _showStatus(passwordError);
       return;
     }
 

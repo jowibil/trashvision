@@ -1,0 +1,54 @@
+# TrashVision API — systemd unit for the IT414 Ubuntu Server VM.
+#
+# Install: sudo cp deploy/it414/trashvision-api.service /etc/systemd/system/
+#          sudo systemctl daemon-reload
+#          sudo systemctl enable --now trashvision-api
+#
+# Paths assume the repo is cloned at /opt/trashvision and the venv lives in
+# backend/venv. Env file is root-owned 600 — systemd reads it before dropping
+# to User=trashvision, so secrets never sit in a world-readable file.
+
+[Unit]
+Description=TrashVision FastAPI backend (uvicorn)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=trashvision
+Group=trashvision
+WorkingDirectory=/opt/trashvision/backend
+EnvironmentFile=/etc/trashvision/api.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+# ultralytics persists its settings/font cache here. Without an explicit
+# writable dir it tries $HOME/.config/Ultralytics, which a system user has no
+# home for — keep it inside /var/lib/trashvision (created by the setup steps).
+Environment=YOLO_CONFIG_DIR=/var/lib/trashvision
+
+# Single worker on purpose: SWEEP_ENABLED and the upload temp reaper are
+# in-process daemon threads, and YOLO inference is already semaphore-bounded.
+# Bind loopback only — Nginx is the public face (port 80).
+ExecStart=/opt/trashvision/backend/venv/bin/uvicorn main:app \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --workers 1 \
+    --proxy-headers \
+    --forwarded-allow-ips 127.0.0.1
+
+Restart=always
+RestartSec=3
+
+# Upload scratch space and YOLO need real disk/RAM headroom.
+LimitNOFILE=65535
+
+# Basic hardening: the app only writes inside its own tree.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/trashvision/backend/temp /var/lib/trashvision
+
+[Install]
+WantedBy=multi-user.target

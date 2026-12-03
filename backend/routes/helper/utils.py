@@ -1,17 +1,30 @@
-from pydantic import BaseModel, EmailStr, Field, computed_field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field
 from typing import Optional, Dict, Any, List
 import uuid
 from uuid import UUID
 from datetime import datetime, date
 
 class RegisterRequest(BaseModel):
-    name: str = Field(..., min_length=1)
+    # extra="forbid": the app used to send a "role" field that this schema
+    # silently dropped (the route hardcodes "community"). Silently ignoring an
+    # unknown field hides that kind of drift; a 422 makes it visible. Nothing
+    # else is allowed in a sign-up body either, so this closes the shape.
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(..., min_length=1, max_length=80)
     email: EmailStr
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=6, max_length=128)
+    # Legal document version the client displayed (legal_content.dart /
+    # legal.ts legalVersion). Required: consent is recorded, not just ticked.
+    accepted_terms_version: str = Field(..., min_length=1, max_length=16)
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(..., max_length=254)
+    password: str = Field(..., max_length=128)
+
+class VerifyEmailRequest(BaseModel):
+    email: EmailStr
+    code: str = Field(..., min_length=6, max_length=6)
     
 class ForgotPasswordRequest(BaseModel):
         email: EmailStr
@@ -25,7 +38,9 @@ class ResetPasswordRequest(BaseModel):
 class UserResponse(BaseModel):
     user_id: str
     name: str
+    email: str
     role: str
+    is_verified: bool = False
 
 class LoginResponse(BaseModel):
     access_token: str

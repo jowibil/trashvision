@@ -8,3 +8,4 @@ from .report_detection import ReportDetection
 from .insight import Insight
 from .trash_log import TrashLog
 from .password_reset import PasswordReset
+from .email_verification import EmailVerification

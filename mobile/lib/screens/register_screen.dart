@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:TrashVision/screens/login_screen.dart';
+import '../config/legal_content.dart';
 import '../config/theme.dart';
 import '../services/api_client.dart' show userMessage;
 import '../services/auth_service.dart';
+import '../services/sync_services.dart';
+import '../utils/auth_validators.dart';
+import 'home_shell.dart';
+import 'verify_email_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -21,14 +26,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool isLoading = false;
   bool obscurePassword = true;
 
-  /// The only records of acceptance: the user cannot finish registration
-  /// without ticking this, and both documents are one tap away from the
-  /// checkbox. No copy is stored server-side — the backend has no field for it.
+  /// The acceptance is required locally AND recorded server-side now: the app
+  /// sends [legalVersion] with the request, so the backend stores which
+  /// version of the Terms/Privacy the user agreed to instead of trusting a
+  /// checkbox it never sees.
   bool acceptedTerms = false;
 
   String? errorMessage;
 
-  void handleRegister() async {
+  Future<void> handleRegister() async {
+    // Guards the keyboard "done" path: the button is disabled while loading,
+    // but onSubmitted can still fire and would start a second request.
+    if (isLoading) return;
+
     setState(() {
       isLoading = true;
       errorMessage = null;
@@ -36,62 +46,73 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     final name = nameController.text.trim();
     final email = emailController.text.trim();
-    final password = passwordController.text.trim();
+    // Never trim a password: a leading/trailing space is part of it, and the
+    // backend stores it untrimmed too.
+    final password = passwordController.text;
 
-    // Basic validation (frontend safety layer)
-    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+    final validationError = validateRegistration(
+      name: name,
+      email: email,
+      password: password,
+      acceptedTerms: acceptedTerms,
+    );
+
+    if (validationError != null) {
       setState(() {
         isLoading = false;
-        errorMessage = "All fields are required.";
-      });
-      return;
-    }
-
-    if (!email.contains("@")) {
-      setState(() {
-        isLoading = false;
-        errorMessage = "Please enter a valid email.";
-      });
-      return;
-    }
-
-    if (password.length < 6) {
-      setState(() {
-        isLoading = false;
-        errorMessage = "Password must be at least 6 characters.";
-      });
-      return;
-    }
-
-    if (!acceptedTerms) {
-      setState(() {
-        isLoading = false;
-        errorMessage =
-            "Please accept the Terms of Service and Privacy Policy to continue.";
+        errorMessage = validationError;
       });
       return;
     }
 
     try {
-      final success = await auth.register(name, email, password);
+      final token = await auth.register(
+        name,
+        email,
+        password,
+        acceptedTermsVersion: legalVersion,
+      );
 
       if (!mounted) return;
 
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Registration successful")),
+      if (token != null) {
+        // Captured before navigating: this screen's own context is gone once
+        // HomeShell replaces the route, but these root-owned objects survive.
+        final navigator = Navigator.of(context);
+        final messenger = ScaffoldMessenger.of(context);
+
+        // A session exists now, so anything queued in guest mode can be
+        // claimed and uploaded. Fire-and-forget, exactly like login.
+        SyncService().syncOutbox();
+
+        messenger.showSnackBar(
+          SnackBar(
+            content: const Text("Account created"),
+            action: SnackBarAction(
+              label: "Verify email",
+              onPressed: () => navigator.push(
+                MaterialPageRoute(
+                  builder: (_) => VerifyEmailScreen(email: email),
+                ),
+              ),
+            ),
+          ),
         );
-        Navigator.pop(context);
+
+        // Registration signs the user in (the API returns a token), so skip
+        // the old "register, then retype your password" detour.
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const HomeShell()),
+          (route) => false,
+        );
       } else {
         setState(() {
           errorMessage = "Registration failed. Try again.";
         });
       }
     } catch (e) {
-      // FIX (Step 6): previously displayed e.toString() verbatim — confusing
-      // for unexpected errors and a minor information leak (could expose the
-      // API host). userMessage() returns known-safe text; the backend's
-      // 4xx `detail` (e.g. duplicate email) still comes through as-is.
+      // userMessage() returns known-safe text; the backend's 4xx `detail`
+      // (e.g. duplicate email) still comes through as-is.
       debugPrint("Register error: $e");
       if (!mounted) return;
       setState(() {
@@ -175,8 +196,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       // Name
                       TextField(
                         controller: nameController,
+                        enabled: !isLoading,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.name],
+                        maxLength: maxNameLength,
                         decoration: InputDecoration(
                           labelText: "Name",
+                          counterText: "",
                           prefixIcon: const Icon(Icons.person_outline),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -189,6 +216,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       // Email
                       TextField(
                         controller: emailController,
+                        enabled: !isLoading,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [
+                          AutofillHints.newUsername,
+                          AutofillHints.email,
+                        ],
                         decoration: InputDecoration(
                           labelText: "Email",
                           prefixIcon: const Icon(Icons.email_outlined),
@@ -203,9 +237,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       // Password
                       TextField(
                         controller: passwordController,
+                        enabled: !isLoading,
                         obscureText: obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.newPassword],
+                        onSubmitted: (_) => handleRegister(),
+                        maxLength: maxPasswordLength,
                         decoration: InputDecoration(
                           labelText: "Password",
+                          counterText: "",
                           prefixIcon: const Icon(Icons.lock_outline),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -259,9 +299,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             height: 24,
                             child: Checkbox(
                               value: acceptedTerms,
-                              onChanged: (value) => setState(
-                                () => acceptedTerms = value ?? false,
-                              ),
+                              onChanged: isLoading
+                                  ? null
+                                  : (value) => setState(
+                                        () => acceptedTerms = value ?? false,
+                                      ),
                               activeColor: primaryColor,
                               materialTapTargetSize:
                                   MaterialTapTargetSize.shrinkWrap,

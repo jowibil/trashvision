@@ -3,7 +3,9 @@ import '../config/theme.dart';
 import '../services/api_client.dart' show userMessage;
 import '../services/auth_service.dart'; // also exports ApiException
 import '../services/sync_services.dart';
+import '../utils/auth_validators.dart';
 import 'register_screen.dart';
+import 'verify_email_screen.dart';
 import 'home_shell.dart';
 import 'password_reset_screen.dart';
 
@@ -25,26 +27,25 @@ class _LoginScreenState extends State<LoginScreen> {
   String? errorMessage;
 
   void handleLogin() async {
+    // Guards the keyboard "done" path: the button is disabled while
+    // loading, but onSubmitted can still fire.
+    if (isLoading) return;
+
     setState(() {
       isLoading = true;
       errorMessage = null;
     });
 
     final email = emailController.text.trim();
-    final password = passwordController.text.trim();
+    // Passwords are never trimmed: a leading/trailing space is part of the
+    // credential (registration stores it untrimmed too).
+    final password = passwordController.text;
 
-    if (email.isEmpty || password.isEmpty) {
+    final validationError = validateLogin(email: email, password: password);
+    if (validationError != null) {
       setState(() {
         isLoading = false;
-        errorMessage = "Email and password are required.";
-      });
-      return;
-    }
-
-    if (!email.contains("@")) {
-      setState(() {
-        isLoading = false;
-        errorMessage = "Please enter a valid email address.";
+        errorMessage = validationError;
       });
       return;
     }
@@ -60,8 +61,25 @@ class _LoginScreenState extends State<LoginScreen> {
         // Fire-and-forget — login must not wait on the outbox.
         SyncService().syncOutbox();
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Login successful")),
+        final navigator = Navigator.of(context);
+        final messenger = ScaffoldMessenger.of(context);
+        final verified = await auth.isEmailVerified();
+        if (!mounted) return;
+
+        messenger.showSnackBar(
+          SnackBar(
+            content: const Text("Login successful"),
+            action: verified
+                ? null
+                : SnackBarAction(
+                    label: "Verify",
+                    onPressed: () => navigator.push(
+                      MaterialPageRoute(
+                        builder: (_) => VerifyEmailScreen(email: email),
+                      ),
+                    ),
+                  ),
+          ),
         );
 
         Navigator.pushAndRemoveUntil(
@@ -145,6 +163,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       // EMAIL
                       TextField(
                         controller: emailController,
+                        enabled: !isLoading,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [
+                          AutofillHints.username,
+                          AutofillHints.email,
+                        ],
                         decoration: InputDecoration(
                           labelText: "Email",
                           prefixIcon: const Icon(Icons.email_outlined),
@@ -159,7 +184,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       // PASSWORD
                       TextField(
                         controller: passwordController,
+                        enabled: !isLoading,
                         obscureText: obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.password],
+                        onSubmitted: (_) => handleLogin(),
                         decoration: InputDecoration(
                           labelText: "Password",
                           prefixIcon: const Icon(Icons.lock_outline),

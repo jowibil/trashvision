@@ -1,31 +1,125 @@
+import logging
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks, status
+from fastapi import APIRouter, Depends, Request, BackgroundTasks, status
 from sqlalchemy.orm import Session
-from services.email_service import send_reset_email
+from services.email_service import send_reset_email, send_verification_email
 from services import auth_service
 from database import get_db
-from services.auth_service import register_user, login_user
-from pydantic import BaseModel, EmailStr, Field
+from services.auth_service import (
+    register_user,
+    login_user,
+    EMAIL_VERIFICATION_TTL_MINUTES,
+)
 from dependency import require_role, limiter, get_current_active_admin
 from models import User
-from routes.helper.utils import RegisterRequest, LoginRequest, ResetPasswordRequest, ForgotPasswordRequest, UserResponse, LoginResponse
+from routes.helper.utils import (
+    RegisterRequest,
+    LoginRequest,
+    ResetPasswordRequest,
+    ForgotPasswordRequest,
+    VerifyEmailRequest,
+    LoginResponse,
+)
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
 
+def _queue_verification_code(
+    db: Session, email: str, background_tasks: BackgroundTasks
+) -> None:
+    """Issue + queue a verification code without failing the caller.
 
-@router.post("/register")
+    Creating the code commits on the same session the user row came from. A
+    failure here used to bubble up as a 500 for a sign-up that had in fact
+    succeeded, leaving the client reporting an error for an account that
+    exists. Issuance and mail are best-effort by design.
+    """
+    try:
+        raw_code = auth_service.create_email_verification_code(db, email)
+    except Exception:
+        db.rollback()
+        logger.exception("Could not issue an email verification code")
+        return
+
+    if raw_code:
+        background_tasks.add_task(
+            send_verification_email,
+            email,
+            raw_code,
+            EMAIL_VERIFICATION_TTL_MINUTES,
+        )
+
+
+
+@router.post("/register", response_model=LoginResponse)
 # SECURITY (audit 2026-10-28): unrate-limited registration allowed mass fake
 # account creation; 3/minute per IP is plenty for real sign-ups.
 @limiter.limit("3/minute")
-def register(request: Request, data: RegisterRequest, db: Session = Depends(get_db)):
-    return register_user(db, data.name, data.email, data.password, role="community")
+def register(
+    request: Request,
+    data: RegisterRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    """Create an account and sign it in.
+
+    Returns the same payload as /auth/login so the app does not throw the user
+    back to a blank login form (it used to). The verification email is queued
+    AFTER the response: a mail outage must not fail the sign-up or roll back
+    the user row.
+    """
+    session = register_user(
+        db,
+        data.name,
+        data.email,
+        data.password,
+        accepted_terms_version=data.accepted_terms_version,
+        role="community",
+    )
+
+    _queue_verification_code(db, data.email, background_tasks)
+
+    return session
 
 @router.post("/login", response_model=LoginResponse)
 @limiter.limit("5/minute")
 async def login( request: Request, data: LoginRequest, db: Session = Depends(get_db)):
     return auth_service.login_user(db, data.email, data.password) 
+
+
+@router.post("/verify-email")
+# 6-digit codes over a 10-minute life: 5/minute caps an attacker at ~50
+# guesses per code (1-in-18,000), the same trade-off as /reset-password.
+@limiter.limit("5/minute")
+def verify_email(
+    request: Request,
+    payload: VerifyEmailRequest,
+    db: Session = Depends(get_db),
+):
+    auth_service.verify_email_code(db, payload.email, payload.code)
+    return {"message": "Email verified"}
+
+
+@router.post("/verify-email/resend")
+@limiter.limit("3/minute")
+def resend_verification_email(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("community")),
+):
+    """Send a fresh code to the signed-in account's address.
+
+    The response is identical for "already verified", "just sent" and "no
+    account", so the endpoint cannot be used to probe which addresses exist.
+    """
+    if not current_user.is_verified:
+        _queue_verification_code(db, current_user.email, background_tasks)
+
+    return {"message": "If this address still needs verification, a code has been sent."}
 
 @router.get("/users")
 def get_all_users(db: Session = Depends(get_db), admin = Depends(require_role("admin"))):

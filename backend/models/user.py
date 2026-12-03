@@ -23,5 +23,12 @@ class User(Base):
     # password reset invalidates all previously issued sessions (JWTs live up
     # to 30 days otherwise). NULL = never changed since deployment → no check.
     password_changed_at = Column(DateTime(timezone=True), nullable=True)
+    # Sign-up consent (2026-11-30): the app cannot finish registration without
+    # ticking the Terms/Privacy checkbox, but until now nothing recorded that
+    # acceptance. These keep the proof server-side. Nullable on purpose — rows
+    # created before this column existed (and the admin seeder) have no
+    # recorded consent, and "unknown" must not read as "accepted".
+    accepted_terms_at = Column(DateTime(timezone=True), nullable=True)
+    accepted_terms_version = Column(String(16), nullable=True)
 
     reports = relationship("Report", back_populates="user")

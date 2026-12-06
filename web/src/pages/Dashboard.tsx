@@ -210,7 +210,7 @@ export default function Dashboard() {
   // Area centroids/boundaries feed the hotspot cards' real map previews.
   // Cache-first + revalidate (useAreas) — offline still shows last-known
   // zones instead of blank plates.
-  const { areas } = useAreas();
+  const { areas, failed: areasFailed, refresh: refreshAreas } = useAreas();
 
   const areaById = useMemo(
     () => new Map(areas.map((area) => [String(area.area_id), area])),
@@ -346,6 +346,7 @@ export default function Dashboard() {
           from GET /insights/, with inline acknowledge. Renders nothing
           when there's nothing to act on. */}
       <InsightsBanner />
+      {areasFailed && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Area boundaries couldn’t be refreshed. Previews may be unavailable or cached. <button type="button" className="font-semibold underline" onClick={refreshAreas}>Retry</button></p>}
 
       {/* METRIC CARDS — asymmetric 12-col split instead of 3 equal columns */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">

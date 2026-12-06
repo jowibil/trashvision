@@ -63,7 +63,17 @@ interface MlInfoResult {
 async function fetchMlInfo(): Promise<MlInfoResult> {
   try {
     const res = await api.get<MlInfo>("/info");
-    return { ok: true, data: res.data };
+    // Shape guard: if the request never reaches uvicorn (baseURL missing the
+    // `/api` suffix is the classic case) nginx answers with the SPA's
+    // index.html — a 200 whose body is a *string*. Typed as MlInfo, it is
+    // truthy yet every field is undefined, which used to crash the caller on
+    // `info.verified_reports_contributed.toLocaleString()`. Treat it as the
+    // error it is so surfaces render their dash state.
+    const data = res.data;
+    if (typeof data !== "object" || data === null || Array.isArray(data)) {
+      return { ok: false, data: null };
+    }
+    return { ok: true, data };
   } catch {
     return { ok: false, data: null };
   }

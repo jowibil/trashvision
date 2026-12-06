@@ -77,8 +77,14 @@ export const useAreaHexbins = (
   const [isStale, setIsStale] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const cacheKey = areaId ? `hexbins_v7:${mode}:${areaId}:${selectedDate.getFullYear()}-${selectedDate.getMonth() + 1}:w${week}:t${threshold}` : null;
+  const [dataKey, setDataKey] = useState<string | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+
   useEffect(() => {
-    if (!areaId) return;
+    if (!areaId || !cacheKey) return;
+    setFailedKey(null);
+    setLoading(true);
 
     let cancelled = false;
     const timer = setTimeout(async () => {
@@ -90,9 +96,6 @@ export const useAreaHexbins = (
       // cached entry is versioned so stale ones never render without it.
       // Mode segment stays first so a stale-while-revalidate hit always
       // matches the active mode.
-      const cacheKey = `hexbins_v7:${mode}:${areaId}:${selectedDate.getFullYear()}-${
-        selectedDate.getMonth() + 1
-      }:w${week}:t${threshold}`;
 
       // Serve stale on open: cached payload for THESE filters renders
       // immediately, the network refresh replaces it below.
@@ -103,7 +106,7 @@ export const useAreaHexbins = (
         setTotalDetections(cached.total_detections ?? 0);
         setLatestDetectionAt(cached.latest_detection_at ?? null);
         setIsStale(true);
-        setLoading(false);
+        setDataKey(cacheKey);
       }
 
       try {
@@ -124,6 +127,7 @@ export const useAreaHexbins = (
         setTotalDetections(res.data?.total_detections ?? 0);
         setLatestDetectionAt(res.data?.latest_detection_at ?? null);
         setIsStale(false);
+        setDataKey(cacheKey);
         await putMapCache(cacheKey, res.data);
         // Keep the store bounded; the areas list must survive eviction
         // (mobile parity: trimMapCache(keep: {_areasCacheKey})).
@@ -132,7 +136,10 @@ export const useAreaHexbins = (
         // Failure keeps whatever is on screen (cached hit or the previous
         // filter's fresh tiles — mobile mapview does the same for in-session
         // failures). A network error must never render as an empty map.
-        if (!cancelled) console.error("Hexbin fetch error", err);
+        if (!cancelled) {
+          setFailedKey(cacheKey);
+          console.error("Hexbin fetch error", err);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -142,7 +149,7 @@ export const useAreaHexbins = (
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [areaId, selectedDate, week, threshold, mode, refreshKey]);
+  }, [areaId, selectedDate, week, threshold, mode, refreshKey, cacheKey]);
 
   return {
     tiles,
@@ -150,6 +157,8 @@ export const useAreaHexbins = (
     latestDetectionAt,
     loading,
     isStale,
-    refetch: () => setRefreshKey((k) => k + 1),
+    failed: !!cacheKey && failedKey === cacheKey,
+    previousFilters: !!cacheKey && !!dataKey && dataKey !== cacheKey,
+    refetch: () => { if (areaId && !loading) setRefreshKey((k) => k + 1); },
   };
 };

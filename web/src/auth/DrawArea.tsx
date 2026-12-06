@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { MapContainer, TileLayer, GeoJSON, useMap } from "react-leaflet";
 import { Save } from "lucide-react";
 import { Target } from "lucide-react";
@@ -13,7 +13,9 @@ import { CheckCircle2 } from "lucide-react";
 import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import "leaflet/dist/leaflet.css";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
+import { useBlocker } from "react-router-dom";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
 import axios from "axios";
 import api from "../api/axios";
 import { useAreas, type Area } from "../services/hooks/useAreas";
@@ -105,8 +107,10 @@ export default function AreaDrawer() {
   // Track areas-load state for the dropdown's skeleton / failed-load states.
   // useAreas is cache-first: a failed refresh keeps the cached list on screen,
   // so a genuine failure row only shows when there is nothing to show at all.
-  const { areas, loading: areasLoading, refresh } = useAreas();
-  const [areasFailed, setAreasFailed] = useState(false);
+  const { areas, loading: areasLoading, failed: areasFailed, refresh } = useAreas();
+  const [areaToDelete, setAreaToDelete] = useState<Area | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const blocker = useBlocker(!!geoJson && !isSaving);
 
   // Pre-save guard rail: the server refuses a boundary that covers ground an
   // existing area already owns (409), so checking the already-loaded area list
@@ -129,22 +133,6 @@ export default function AreaDrawer() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  const refreshAreas = useCallback(async () => {
-    // Same handler the hook exposes; we wrap it only to distinguish "load
-    // failed and nothing cached" for the retry row. Cache-first behavior of
-    // useAreas itself is unchanged.
-    try {
-      setAreasFailed(false);
-      await refresh();
-    } catch {
-      setAreasFailed(true);
-    }
-  }, [refresh]);
-
-  useEffect(() => {
-    refreshAreas();
-  }, [refreshAreas]);
 
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -189,14 +177,16 @@ export default function AreaDrawer() {
   };
 
   const handleDeleteArea = async (area: Area) => {
-    if (!window.confirm(`Delete "${area.area_name}"? This cannot be undone.`)) return;
+    if (isDeletingId) return;
     setIsDeletingId(area.area_id);
+    setDeleteError(null);
     try {
       await api.delete(`/areas/${area.area_id}`);
       await refresh();
+      setAreaToDelete(null);
       toast.success(`Deleted "${area.area_name}".`);
     } catch {
-      toast.error(`Couldn't delete "${area.area_name}". Try again.`);
+      setDeleteError(`Couldn't delete "${area.area_name}". Check your connection and try again.`);
     } finally {
       setIsDeletingId(null);
     }
@@ -204,7 +194,19 @@ export default function AreaDrawer() {
 
   return (
     <div className="flex flex-col h-175 w-full">
-      <Toaster position="top-right" />
+      {areaToDelete && (
+        <ConfirmDialog title="Delete area?" confirmLabel="Delete area" busy={!!isDeletingId}
+          error={deleteError} onRetry={() => void handleDeleteArea(areaToDelete)}
+          onCancel={() => { setAreaToDelete(null); setDeleteError(null); }} onConfirm={() => void handleDeleteArea(areaToDelete)}>
+          Delete <strong>{areaToDelete.area_name}</strong>? This cannot be undone.
+        </ConfirmDialog>
+      )}
+      {blocker.state === "blocked" && !areaToDelete && (
+        <ConfirmDialog title="Discard unsaved boundary?" confirmLabel="Discard and leave"
+          onCancel={blocker.reset} onConfirm={blocker.proceed}>
+          The boundary you drew hasn’t been saved.
+        </ConfirmDialog>
+      )}
       <div className="text-left mb-6 mt-6">
         <h3 className="text-3xl font-black text-[#005D90] tracking-tight">Area boundary</h3>
         <p className="text-slate-500 text-sm font-medium">Define jurisdictions and drone flight perimeters.</p>
@@ -286,7 +288,7 @@ export default function AreaDrawer() {
                     <p className="text-xs text-slate-500 font-medium mb-2">Couldn't load areas.</p>
                     <button
                       type="button"
-                      onClick={refreshAreas}
+                      onClick={refresh}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-[#005D90] text-xs font-bold hover:bg-blue-100 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#005D90] focus-visible:outline-offset-2 motion-reduce:transition-none"
                     >
                       <RotateCcw size={12} aria-hidden="true" /> Retry
@@ -328,7 +330,7 @@ export default function AreaDrawer() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteArea(area)}
+                          onClick={() => { setDeleteError(null); setAreaToDelete(area); }}
                           disabled={isDeletingId === area.area_id}
                           className="p-1.5 hover:bg-red-100 rounded-md text-red-500 disabled:opacity-40 cursor-pointer focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-red-600 focus-visible:outline-offset-2"
                           aria-label={`Delete ${area.area_name}`}

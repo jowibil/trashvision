@@ -5,6 +5,7 @@ import { sendMessage as sendApiMessage, type ChatHistoryTurn } from '../chatApi'
 export interface ChatMessageData {
   role: 'user' | 'bot';
   text: string;
+  failed?: boolean;
 }
 
 // Stateless backend: the client owns conversation memory. Keep the last
@@ -38,7 +39,7 @@ function newConversationId(): string {
 function toHistoryTurns(messages: ChatMessageData[]): ChatHistoryTurn[] {
   return messages
     // The greeting is not part of the real conversation.
-    .filter((m) => m.role === 'user' || m.role === 'bot')
+    .filter((m, i) => !m.failed && !(m.role === 'user' && messages[i + 1]?.failed))
     .slice(-HISTORY_WINDOW)
     .map((m) => ({
       role: (m.role === 'bot' ? 'model' : 'user') as ChatHistoryTurn['role'],
@@ -50,6 +51,7 @@ export interface UseChatReturn {
   messages: ChatMessageData[];
   isLoading: boolean;
   sendMessage: (text: string) => Promise<void>;
+  retryLastMessage: () => void;
 }
 
 export function useChat(): UseChatReturn {
@@ -63,18 +65,19 @@ export function useChat(): UseChatReturn {
   
   const [conversationId] = useState<string>(() => newConversationId());
 
-  const sendMessage = async (text: string): Promise<void> => {
+  const send = async (text: string, retry = false): Promise<void> => {
     const trimmedText = text.trim();
     if (!trimmedText || isLoading) return;
 
     const userMsg: ChatMessageData = { role: 'user', text: trimmedText };
-    setMessages((prev) => [...prev, userMsg]);
+    const previousMessages = retry ? messages.slice(0, -2) : messages;
+    setMessages([...previousMessages, userMsg]);
     setIsLoading(true);
 
     try {
       // Snapshot history BEFORE appending the new user message, and strip
       // the initial greeting from it.
-      const history = toHistoryTurns(messages.slice(1));
+      const history = toHistoryTurns(previousMessages.slice(1));
       const data = await sendApiMessage(conversationId, trimmedText, history);
       setMessages((prev) => [...prev, { role: 'bot', text: data.reply }]);
     } catch (error) {
@@ -98,6 +101,7 @@ export function useChat(): UseChatReturn {
         {
           role: 'bot',
           text: fallbackText,
+          failed: true,
         },
       ]);
     } finally {
@@ -108,6 +112,10 @@ export function useChat(): UseChatReturn {
   return {
     messages,
     isLoading,
-    sendMessage,
+    sendMessage: (text) => send(text),
+    retryLastMessage: () => {
+      const lastUserMessage = messages.at(-2);
+      if (messages.at(-1)?.failed && lastUserMessage?.role === 'user') void send(lastUserMessage.text, true);
+    },
   };
 }

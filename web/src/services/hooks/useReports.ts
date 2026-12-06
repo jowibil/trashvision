@@ -35,12 +35,18 @@ export const useReports = (status: string = 'verified') => {
   const [reportGeoJSON, setReportGeoJSON] = useState<GeoJSON.FeatureCollection | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+
   useEffect(() => {
+    const controller = new AbortController();
     const fetchReports = async () => {
       try {
         setLoading(true);
+        setFailed(false);
         const response = await api.get(`/reports/?status=${status}`, {
           params: { limit: REPORTS_LIST_LIMIT },
+          signal: controller.signal,
         });
         const data: Report[] = response.data;
         
@@ -59,14 +65,18 @@ export const useReports = (status: string = 'verified') => {
 
         setReportGeoJSON(turf.featureCollection(features));
       } catch (error) {
-        console.error("Error fetching reports:", error);
+        if (!controller.signal.aborted) {
+          setFailed(true);
+          console.error("Error fetching reports:", error);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchReports();
-  }, [status]);
+    return () => controller.abort();
+  }, [status, retry]);
 
-  return { reports, reportGeoJSON, loading };
+  return { reports, reportGeoJSON, loading, failed, refresh: () => setRetry((n) => n + 1) };
 };

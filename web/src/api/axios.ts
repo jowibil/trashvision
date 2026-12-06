@@ -56,9 +56,10 @@ api.interceptors.response.use(
     // page to see the login prompt, not be bounced to the landing page.
     const hadToken = error.config?.metadata?.hadToken ?? false;
     const isLoginRequest = error.config?.url?.includes("/auth/login");
-    if (!isLoginRequest && hadToken && error.response?.status === 401) {
+    if (!isLoginRequest && hadToken && error.response?.status === 401 && localStorage.getItem('token')) {
       localStorage.clear();
-      window.location.href = "/";
+      sessionStorage.setItem('trashvision:auth-notice', 'session-expired');
+      window.location.replace('/');
     }
     return Promise.reject(error);
   }

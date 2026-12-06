@@ -9,7 +9,7 @@ import { UploadIcon } from "lucide-react";
 import { FileText } from "lucide-react";
 import { Plane } from "lucide-react";
 import { Inbox } from "lucide-react";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import { useAreas } from "../services/hooks/useAreas";
 import api from "../api/axios";
 
@@ -52,6 +52,8 @@ export default function DroneUploadUI() {
 
   const [flightLogs, setFlightLogs] = useState<FlightLog[]>([]);
   const [logsLoading, setLogsLoading] = useState(true);
+  const [logsFailed, setLogsFailed] = useState(false);
+  const [receipt, setReceipt] = useState<{ message: string; warnings: string[] } | null>(null);
   const { areas } = useAreas();
 
   const [uploadMetadata, setUploadMetadata] = useState({
@@ -62,26 +64,22 @@ export default function DroneUploadUI() {
   });
 
   const fetchFlights = async () => {
+    setLogsLoading(true);
+    setLogsFailed(false);
     try {
       const response = await api.get("/flights/");
       // Show only the 5 most recent
       setFlightLogs(response.data.slice(0, 5));
     } catch (err) {
       console.error("Failed to load flight logs", err);
+      setLogsFailed(true);
+    } finally {
+      setLogsLoading(false);
     }
   };
 
   useEffect(() => {
-    // Presentation-only flag so the list shows a skeleton instead of flashing
-    // the empty state while the first fetch is in flight. fetchFlights itself
-    // is untouched.
-    let alive = true;
-    fetchFlights().finally(() => {
-      if (alive) setLogsLoading(false);
-    });
-    return () => {
-      alive = false;
-    };
+    void fetchFlights();
   }, []);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -162,36 +160,26 @@ export default function DroneUploadUI() {
       const exifMismatch = (res.data?.exif_date_mismatch_count ?? 0) as number;
       const enteredFlightDate = res.data?.flight_date as string | undefined;
       const effectiveFlightDate = (res.data?.effective_flight_date ?? enteredFlightDate) as string | undefined;
+      const warnings: string[] = [];
       if (exifMismatch > 0) {
         const mismatchLabels = Object.entries(exifDates)
           .filter(([exifDate]) => exifDate !== enteredFlightDate)
           .slice(0, 2)
           .map(([exifDate, count]) => `${exifDate} ×${count}`)
           .join(", ");
-        toast.error(
-          `EXIF date override: ${exifMismatch} frame${exifMismatch === 1 ? "" : "s"} say ${mismatchLabels}, so this flight was recorded as ${effectiveFlightDate} — not the ${enteredFlightDate} you entered. If the camera's dates are wrong (e.g. the drone's clock drifted), delete and re-upload this flight.`,
-          { duration: 10000 }
-        );
+        warnings.push(`Camera date mismatch (${mismatchLabels}). Entered ${enteredFlightDate}; recorded ${effectiveFlightDate}. Check the drone clock if that date is unexpected.`);
       }
       // Stale-camera-clock nudge: the EXIF majority year matches neither the
       // entered year nor today — e.g. a drone clock reset to a plausible old
       // date after a battery pull. The year gate (1990 cutoff) can't catch
       // this, so it's called out explicitly.
       if (res.data?.exif_year_suspicious === true) {
-        toast(
-          `⚠️ EXIF year check: frames were captured in ${effectiveFlightDate?.slice(0, 4) ?? "?"} — differing from both the entered year and today. Check the drone's clock before trusting this flight's dates.`,
-          { duration: 10000 }
-        );
+        warnings.push(`Camera year ${effectiveFlightDate?.slice(0, 4) ?? "unknown"} differs from the entered year and the current year.`);
       }
-      if (already_uploaded > 0) {
-        toast.success(
-          `Flight queued — ${representatives_queued} new frames analyzed, ${already_uploaded} already-uploaded image${already_uploaded === 1 ? "" : "s"} skipped`
-        );
-      } else if (duplicates_skipped > 0) {
-        toast.success(`Flight analysis queued successfully! (${duplicates_skipped} duplicate frames skipped)`);
-      } else {
-        toast.success("Flight analysis queued successfully!");
-      }
+      const message = `${representatives_queued ? `${representatives_queued} ${representatives_queued === 1 ? "frame" : "frames"} queued for analysis` : "No new frames queued"}; ${duplicates_skipped + already_uploaded} duplicate or previously uploaded frames skipped.`;
+      setReceipt({ message, warnings });
+      if (representatives_queued) toast.success(message);
+      else toast(message);
 
       setSelectedFiles([]);
       setUploadMetadata({
@@ -212,7 +200,7 @@ export default function DroneUploadUI() {
 
   return (
     <div className="space-y-6 min-h-[100dvh] max-w-7xl mx-auto p-4 lg:p-8">
-      <Toaster position="top-right" />
+
 
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div className="text-left">
@@ -409,6 +397,15 @@ export default function DroneUploadUI() {
               <p className="text-xs text-slate-400 mt-0.5">The five most recent uploads</p>
             </div>
 
+            {receipt && (
+              <div role="status" className="mb-4 rounded-xl bg-blue-50 p-4 text-sm text-slate-800">
+                <p className="font-semibold">Latest upload: {receipt.message}</p>
+                {receipt.warnings.map((warning) => <p key={warning} className="mt-2 text-amber-900">{warning}</p>)}
+              </div>
+            )}
+            {logsFailed && (
+              <p role="alert" className="mb-4 text-sm text-red-800">Couldn't load recent flights. <button type="button" className="font-semibold underline" onClick={fetchFlights}>Retry</button></p>
+            )}
             {logsLoading ? (
               <div className="space-y-3" role="status" aria-label="Loading recent flights">
                 {[0, 1, 2].map((i) => (
@@ -421,7 +418,7 @@ export default function DroneUploadUI() {
                   </div>
                 ))}
               </div>
-            ) : flightLogs.length === 0 ? (
+            ) : logsFailed && flightLogs.length === 0 ? null : flightLogs.length === 0 ? (
               <div className="flex flex-col items-center text-center py-10">
                 <div className="p-4 bg-blue-50 text-[#005D90] rounded-2xl mb-3">
                   <Inbox size={24} strokeWidth={1.75} aria-hidden="true" />

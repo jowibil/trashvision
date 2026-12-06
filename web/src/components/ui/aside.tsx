@@ -49,6 +49,7 @@ interface SectorDrawerProps {
   areaStatus?: StatusBadge;
   /** On-demand details for the selected sector's detection ids (server hexbins carry ids only). */
   sectorDetections?: SectorDetection[];
+  onRetryDetails?: () => void;
   onItemSelect: (detection: SelectedDetection) => void;
 }
 
@@ -205,6 +206,7 @@ export const SectorDrawer = memo(function SectorDrawer({
   selectedSector,
   areaStatus,
   sectorDetections,
+  onRetryDetails,
   onItemSelect,
 }: SectorDrawerProps) {
   const sectorCategory = selectedSector?.properties?.pollution_category;
@@ -358,7 +360,9 @@ export const SectorDrawer = memo(function SectorDrawer({
           )}
 
           <div className="flex-1 overflow-y-auto p-4 space-y-2">
-            {sectorDetections === undefined ? (
+            {onRetryDetails ? (
+              <p role="alert" className="p-3 text-sm text-red-800">Couldn't load sector details. <button type="button" className="font-semibold underline" onClick={onRetryDetails}>Retry</button></p>
+            ) : sectorDetections === undefined ? (
               // Details request still in flight: skeletons shaped like the
               // real cards (never fallback junk that pops into thumbnails).
               // MapView resolves failed batches to [] so this can't stick.

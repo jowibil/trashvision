@@ -67,6 +67,8 @@ export const useLazyAreaCollection = (
   /** Window params; omitted = legacy all-history fetch (old behavior). */
   window?: CollectionWindow,
 ) => {
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [collections, setCollections] = useState<
     Record<string, DroneDetectionPoint[]>
   >({});
@@ -79,6 +81,7 @@ export const useLazyAreaCollection = (
   useEffect(() => {
     if (!enabled || !key || collections[key]) return;
     const controller = new AbortController();
+    setFailedKey(null);
     (async () => {
       try {
         const res = await api.get(`/flights/areas/${areaId}/collection`, {
@@ -87,14 +90,16 @@ export const useLazyAreaCollection = (
         });
         setCollections((prev) => ({ ...prev, [key]: res.data || [] }));
       } catch (err: any) {
-        if (err.name !== "CanceledError")
+        if (!controller.signal.aborted) {
+          setFailedKey(key);
           console.error("Collection fetch error", err);
+        }
       }
     })();
     return () => controller.abort();
     // `collections` in deps: after a successful fetch the effect re-runs,
     // hits the guard above, and stops. No loop.
-  }, [enabled, key, collections]);
+  }, [enabled, key, collections, retry]);
 
-  return key ? collections[key] : undefined;
+  return { points: key ? collections[key] : undefined, failed: enabled && !!key && failedKey === key, refresh: () => setRetry((n) => n + 1) };
 };

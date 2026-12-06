@@ -10,6 +10,8 @@ import { FileText } from "lucide-react";
 import { Plane } from "lucide-react";
 import { Inbox } from "lucide-react";
 import toast from "react-hot-toast";
+import ExifDateModal from "./ExifDateModal";
+import { formatExifDate, type ExifBreakdownRow } from "./exifDates";
 import { useAreas } from "../services/hooks/useAreas";
 import api from "../api/axios";
 
@@ -54,6 +56,15 @@ export default function DroneUploadUI() {
   const [logsLoading, setLogsLoading] = useState(true);
   const [logsFailed, setLogsFailed] = useState(false);
   const [receipt, setReceipt] = useState<{ message: string; warnings: string[] } | null>(null);
+  // Only set when the camera's EXIF majority actually replaced the typed date;
+  // minority disagreements stay in the receipt as a warning row.
+  const [exifOverride, setExifOverride] = useState<{
+    enteredDate: string;
+    recordedDate: string;
+    breakdown: ExifBreakdownRow[];
+    moreCount: number;
+    yearNote?: string;
+  } | null>(null);
   const { areas } = useAreas();
 
   const [uploadMetadata, setUploadMetadata] = useState({
@@ -119,6 +130,11 @@ export default function DroneUploadUI() {
     setIsUploading(true);
     setUploadProgress(0);
 
+    // The date the operator actually typed. `res.data.flight_date` comes back
+    // as the STORED date (the EXIF majority wins server-side), so it cannot be
+    // used as the "entered" side of the comparison.
+    const typedFlightDate = uploadMetadata.date;
+
     const formData = new FormData();
     formData.append("flight_date", uploadMetadata.date);
     formData.append("pilot_name", uploadMetadata.pilot);
@@ -150,34 +166,51 @@ export default function DroneUploadUI() {
       // EXIF-date aid: the camera's own capture dates now DECIDE the flight
       // record (routes/flights.py majority vote) — the typed form date only
       // breaks an exact count tie and covers batches with no EXIF dates.
-      // A mismatch therefore means the form was OVERRIDDEN: the flight was
-      // stored with the EXIF-majority date (effective_flight_date), which
-      // also anchors midnight placeholders for EXIF-less frames. A batch
-      // landing in the wrong W1–W4 window silently skews that cell's CCI,
-      // so this deserves the operator's attention. Long duration so the
-      // message stays readable after a long upload.
+      // When the EXIF majority beats the typed date the flight is stored with
+      // effective_flight_date, which also anchors midnight placeholders for
+      // EXIF-less frames. A batch landing in the wrong W1–W4 window silently
+      // skews that cell's CCI, so an override is acknowledged in a modal; a
+      // minority disagreement only affects a few frames and stays a receipt row.
       const exifDates = (res.data?.exif_capture_dates ?? {}) as Record<string, number>;
       const exifMismatch = (res.data?.exif_date_mismatch_count ?? 0) as number;
-      const enteredFlightDate = res.data?.flight_date as string | undefined;
-      const effectiveFlightDate = (res.data?.effective_flight_date ?? enteredFlightDate) as string | undefined;
+      const recordedFlightDate = (res.data?.effective_flight_date ?? typedFlightDate) as string;
+      // Dates the camera reported that disagree with the typed date, busiest
+      // first — this is the evidence the operator needs to judge the override.
+      const mismatchDates = Object.entries(exifDates)
+        .filter(([exifDate]) => exifDate !== typedFlightDate)
+        .sort((a, b) => b[1] - a[1]);
+      const dateOverridden = recordedFlightDate !== typedFlightDate;
+      const yearNote = res.data?.exif_year_suspicious === true
+        ? `The camera's clock may be wrong: these frames are dated ${recordedFlightDate.slice(0, 4)}, which matches neither the year you entered nor the current year.`
+        : undefined;
       const warnings: string[] = [];
-      if (exifMismatch > 0) {
-        const mismatchLabels = Object.entries(exifDates)
-          .filter(([exifDate]) => exifDate !== enteredFlightDate)
+      if (dateOverridden) {
+        warnings.push(`Flight date recorded as ${formatExifDate(recordedFlightDate)} (the camera's date), not the ${formatExifDate(typedFlightDate)} you entered. Check the drone clock if that is unexpected.`);
+      } else if (exifMismatch > 0) {
+        const mismatchLabels = mismatchDates
           .slice(0, 2)
-          .map(([exifDate, count]) => `${exifDate} ×${count}`)
+          .map(([exifDate, count]) => `${formatExifDate(exifDate)} ×${count}`)
           .join(", ");
-        warnings.push(`Camera date mismatch (${mismatchLabels}). Entered ${enteredFlightDate}; recorded ${effectiveFlightDate}. Check the drone clock if that date is unexpected.`);
+        warnings.push(`${exifMismatch} ${exifMismatch === 1 ? "frame is" : "frames are"} dated differently from the entered date (${mismatchLabels}). The entered date was kept because most frames agree with it.`);
       }
       // Stale-camera-clock nudge: the EXIF majority year matches neither the
       // entered year nor today — e.g. a drone clock reset to a plausible old
       // date after a battery pull. The year gate (1990 cutoff) can't catch
       // this, so it's called out explicitly.
-      if (res.data?.exif_year_suspicious === true) {
-        warnings.push(`Camera year ${effectiveFlightDate?.slice(0, 4) ?? "unknown"} differs from the entered year and the current year.`);
-      }
+      if (yearNote) warnings.push(yearNote);
       const message = `${representatives_queued ? `${representatives_queued} ${representatives_queued === 1 ? "frame" : "frames"} queued for analysis` : "No new frames queued"}; ${duplicates_skipped + already_uploaded} duplicate or previously uploaded frames skipped.`;
       setReceipt({ message, warnings });
+      setExifOverride(
+        dateOverridden
+          ? {
+              enteredDate: typedFlightDate,
+              recordedDate: recordedFlightDate,
+              breakdown: mismatchDates.slice(0, 4).map(([date, count]) => ({ date, count })),
+              moreCount: Math.max(0, mismatchDates.length - 4),
+              yearNote,
+            }
+          : null
+      );
       if (representatives_queued) toast.success(message);
       else toast(message);
 
@@ -477,6 +510,17 @@ export default function DroneUploadUI() {
           </div>
         </aside>
       </div>
+
+      {exifOverride && (
+        <ExifDateModal
+          enteredDate={exifOverride.enteredDate}
+          recordedDate={exifOverride.recordedDate}
+          breakdown={exifOverride.breakdown}
+          moreCount={exifOverride.moreCount}
+          yearNote={exifOverride.yearNote}
+          onClose={() => setExifOverride(null)}
+        />
+      )}
     </div>
   );
 }

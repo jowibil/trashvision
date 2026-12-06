@@ -67,7 +67,6 @@ export default function Sidebar({
 }: SidebarProps) {
   const isDrawer = variant === "drawer";
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
   const user = getUserFromToken();
@@ -75,23 +74,11 @@ export default function Sidebar({
   const safeRole: Role = userRole in roleHierarchy ? userRole : ROLES.GUEST;
 
   const handleLogout = useCallback(() => {
-    if (loading) return;
-    setLoading(true);
-    localStorage.removeItem("token");
-    localStorage.removeItem("user_name");
-    sessionStorage.clear();
-    navigate("/", { replace: true });
-  }, [loading, navigate]);
+    navigate("/", { replace: true, state: { signOut: true, authNotice: "signed-out" } });
+  }, [navigate]);
 
   const goHome = useCallback(() => {
-    // Token hygiene now matches handleLogout: a stale/invalid token used to
-    // survive the trip home and could make the landing page read a user as
-    // logged-in with dead credentials. "Back to Home" closes the portal
-    // session on this device — signing in again is one tap away.
-    localStorage.removeItem("token");
-    localStorage.removeItem("user_name");
-    sessionStorage.clear();
-    navigate("/", { replace: true });
+    navigate("/", { replace: true, state: { signOut: true } });
   }, [navigate]);
 
   const toggleCollapsed = useCallback(() => setIsCollapsed((prev) => !prev), []);
@@ -185,7 +172,7 @@ export default function Sidebar({
               onNavigate?.();
               handleLogout();
             }}
-            disabled={loading}                                className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 hover:text-red-700 transition-all disabled:opacity-50 ${
+            className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 hover:text-red-700 transition-all disabled:opacity-50 ${
               isCollapsed ? "justify-center px-2" : ""
             }`}
             title={isCollapsed ? "Logout" : ""}

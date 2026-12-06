@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from database import get_db
@@ -15,6 +15,15 @@ import uuid
 
 router = APIRouter()
 
+
+def _parse_area_uuid(area_id: str) -> uuid.UUID:
+    """400 for a malformed area id instead of an uncaught ValueError 500."""
+    try:
+        return uuid.UUID(area_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid area ID")
+
+
 # SECURITY: log/summary reads are PUBLIC (product decision 2026-10: the web
 # Dashboard browses logged-out via "Open Forecast"; /logs/summary also feeds
 # the mobile profile screen for logged-in users).
@@ -27,7 +36,7 @@ def get_trash_logs(
 ):
     query = db.query(TrashLog)
     if area_id:
-        query = query.filter(TrashLog.area_id == uuid.UUID(area_id))
+        query = query.filter(TrashLog.area_id == _parse_area_uuid(area_id))
     return query.order_by(TrashLog.last_updated.desc()).all()
 
 @router.get("/summary")
@@ -130,5 +139,5 @@ def get_logs_by_area(
     _user=Depends(require_public()),
 ):
     return db.query(TrashLog).filter(
-        TrashLog.area_id == uuid.UUID(area_id)
+        TrashLog.area_id == _parse_area_uuid(area_id)
     ).order_by(TrashLog.last_updated.desc()).all()

@@ -38,7 +38,7 @@ def _reject(detail: str) -> HTTPException:
 # admin-only (web AuthReport page). User-specific report history keeps a
 # mandatory JWT — it is inherently personal data.
 
-@router.post("/", response_model=ReportPublic)
+@router.post("/", response_model=ReportPublic, status_code=201)
 # SECURITY (audit 2026-10-28): the citizen-write hot path had NO rate limit —
 # one account could flood the feed/map and Cloudinary storage with unlimited
 # reports. 5/minute per IP is well above real usage but stops bulk spam.
@@ -229,8 +229,15 @@ def get_report(
     db: Session = Depends(get_db),
     viewer=Depends(require_public("guest")),
 ):
+    # A malformed id is a client error, not a server error: parse it here so
+    # GET /reports/not-a-uuid answers 400 instead of an uncaught ValueError 500.
+    try:
+        report_uuid = uuid.UUID(report_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid report ID")
+
     report = db.query(Report).filter(
-        Report.report_id == uuid.UUID(report_id)
+        Report.report_id == report_uuid
     ).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")

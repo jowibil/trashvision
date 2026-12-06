@@ -10,7 +10,7 @@ const ProtectedRoute = ({ allowedRoles }: { allowedRoles: Role[] }) => {
   roleHierarchy[role] >= roleHierarchy[r]
   );
 
-  return isAllowed ?  <Outlet /> : <Navigate to="/" />;
+  return isAllowed ?  <Outlet /> : <Navigate to="/" replace state={{ authNotice: "admin-required" }} />;
 };
 
 export default ProtectedRoute;

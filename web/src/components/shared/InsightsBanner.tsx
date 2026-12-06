@@ -61,6 +61,7 @@ export default function InsightsBanner() {
   const [digest, setDigest] = useState<InsightAlert | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -87,7 +88,7 @@ export default function InsightsBanner() {
     return () => {
       cancelled = true;
     };
-  }, [canView]);
+  }, [canView, retry]);
 
   const handleAcknowledge = useCallback(async (insightId: string) => {
     setBusyId(insightId);
@@ -130,7 +131,7 @@ export default function InsightsBanner() {
       <div className="divide-y divide-slate-100">
         {failed ? (
           <p className="px-4 sm:px-6 py-3 text-xs text-slate-500 font-medium">
-            Couldn't load alerts right now.
+            Couldn't load alerts right now. <button type="button" className="font-semibold underline" onClick={() => setRetry((n) => n + 1)}>Retry</button>
           </p>
         ) : (
           <>

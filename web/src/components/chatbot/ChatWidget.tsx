@@ -8,7 +8,7 @@ import ChatInput from "./ChatInput";
 
 export default function ChatWidget() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
-  const { messages, isLoading, sendMessage } = useChat();
+  const { messages, isLoading, sendMessage, retryLastMessage } = useChat();
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [focusTick, setFocusTick] = useState(0);
@@ -73,7 +73,7 @@ export default function ChatWidget() {
 
             </div>
 
-            <ChatWindow messages={messages} isLoading={isLoading} />
+            <ChatWindow messages={messages} isLoading={isLoading} onRetry={retryLastMessage} />
             <ChatInput onSendMessage={sendMessage} isLoading={isLoading} focusTick={focusTick} />
           </div>
         </div>

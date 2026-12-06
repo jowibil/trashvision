@@ -8,6 +8,11 @@ import FeatureCard from "../components/landing/FeatureCard";
 import { Link, useNavigate } from "react-router-dom";
 import { useMlInfoState } from "../services/mlInfo";
 
+// Null-safe count for the two "how it's built" figures: a partial or missing
+// /info payload must render a dash, never throw on `.toLocaleString()`.
+const fmtCount = (n: number | null | undefined) =>
+  n == null ? "—" : n.toLocaleString("en-US");
+
 // Layout map for the feature grid: feature index -> column span and size.
 // It's static, so it lives at module scope instead of inside the render.
 const FEATURE_LAYOUT: { span: string; size: "md" | "lg" }[] = [
@@ -132,7 +137,7 @@ export default function Landing() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="rounded-xl border border-slate-200 p-6 text-left">
               <p className="text-4xl font-extrabold text-[#005D90] tabular-nums">
-                {info?.dataset ? info.dataset.total_images.toLocaleString() : "—"}
+                {fmtCount(info?.dataset?.total_images)}
               </p>
               <p className="font-medium text-gray-900 mt-2 text-sm">Images the model was trained on</p>
               <p className="text-xs text-gray-500 mt-1">
@@ -141,7 +146,7 @@ export default function Landing() {
             </div>
             <div className="rounded-xl border border-slate-200 p-6 text-left">
               <p className="text-4xl font-extrabold text-[#005D90] tabular-nums">
-                {info ? info.verified_reports_contributed.toLocaleString() : "—"}
+                {fmtCount(info?.verified_reports_contributed)}
               </p>
               <p className="font-medium text-gray-900 mt-2 text-sm">Verified reports contributed</p>
               <p className="text-xs text-gray-500 mt-1">

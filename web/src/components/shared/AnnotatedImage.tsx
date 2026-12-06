@@ -27,6 +27,7 @@ interface AnnotatedImageProps {
   imgRef?: React.MutableRefObject<HTMLImageElement | null>;
   /** Passthrough for callers that gate skeleton overlays on load. */
   onImageLoad?: React.ReactEventHandler<HTMLImageElement>;
+  onImageError?: React.ReactEventHandler<HTMLImageElement>;
   /** Footer slots rendered inside the container (e.g. TrashLogs stats). */
   children?: React.ReactNode;
 }
@@ -48,6 +49,7 @@ export const AnnotatedImage = React.memo(function AnnotatedImage({
   imageClassName = "",
   imgRef,
   onImageLoad,
+  onImageError,
   children,
 }: AnnotatedImageProps) {
   const innerRef = useRef<HTMLImageElement | null>(null);
@@ -77,6 +79,7 @@ export const AnnotatedImage = React.memo(function AnnotatedImage({
         src={imageUrl}
         crossOrigin={crossOrigin ? "anonymous" : undefined}
         alt={alt}
+        onError={onImageError}
         onLoad={(e) => {
           onImageLoad?.(e);
           setNativeSize({

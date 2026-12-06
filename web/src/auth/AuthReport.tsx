@@ -7,6 +7,7 @@ import { Calendar } from "lucide-react";
 import { Inbox } from "lucide-react";
 import api from "../api/axios";
 import toast from "react-hot-toast";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
 import type { Report } from "../services/hooks/useReports";
 
 // Static tab config — defined once here, not rebuilt on every render.
@@ -29,6 +30,12 @@ const statusConfig: Record<string, { label: string; bg: string; text: string }> 
 };
 
 export default function AuthReport() {
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [deleteIds, setDeleteIds] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   // Value intentionally unread for now (setter drives the page-1 reset);
@@ -47,6 +54,7 @@ export default function AuthReport() {
 
     const fetchReports = async () => {
       setLoading(true);
+      setLoadFailed(false);
       try {
         const limit = 10;
         const offset = (page - 1) * limit;
@@ -56,19 +64,17 @@ export default function AuthReport() {
 
         setReports((prev) => (page === 1 ? response.data : [...prev, ...response.data]));
         setHasMore(response.data.length === limit);
-      } catch (error) {
-        if (error instanceof Error && error.name !== "CanceledError") {
-          toast.error("Failed to load reports");
-        }
+      } catch {
+        if (!controller.signal.aborted) setLoadFailed(true);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchReports();
 
     return () => controller.abort();
-  }, [filter, page]);
+  }, [filter, page, retry]);
 
   const handleTabChange = (newFilter: (typeof STATUS_TABS)[number]) => {
     if (newFilter === filter) return;
@@ -79,27 +85,38 @@ export default function AuthReport() {
   };
 
   const handleUpdateStatus = async (report_id: string, newStatus: "verified" | "rejected") => {
+    if (updatingId || isBulkUpdating || deleting) return;
+    setUpdatingId(report_id);
     try {
-      await api.patch(`/reports/${report_id}/status?status=${newStatus}`);
-      toast.success(`Report ${newStatus} successfully`);
+      const { data } = await api.patch(`/reports/${report_id}/status?status=${newStatus}`);
+      if (newStatus === "verified" && data.analysis_status === "failed") {
+        toast("Report verified, but photo analysis failed.");
+      } else toast.success(`Report ${newStatus}`);
       setReports((prev) => prev.filter((r) => r.report_id !== report_id));
       setSelectedReports((prev) => prev.filter((id) => id !== report_id));
     } catch {
-      toast.error("Action failed. Try again.");
+      toast.error(`Couldn't ${newStatus === "verified" ? "verify" : "reject"} the report. Try again.`);
+    } finally {
+      setUpdatingId(null);
     }
   };
 
   const handleBulkDelete = async () => {
-    if (!window.confirm("Permanently delete selected reports?")) return;
+    if (deleting || deleteIds.length === 0) return;
+    setDeleting(true);
+    setDeleteError(null);
     try {
       await api.delete("/reports/bulk", {
-        data: { report_ids: selectedReports },
+        data: { report_ids: deleteIds },
       });
-      setReports((prev) => prev.filter((r) => !selectedReports.includes(r.report_id)));
+      setReports((prev) => prev.filter((r) => !deleteIds.includes(r.report_id)));
       setSelectedReports([]);
-      toast.success("Reports deleted!");
+      setDeleteIds([]);
+      toast.success("Selected reports removed.");
     } catch {
-      toast.error("Deletion failed.");
+      setDeleteError("Couldn't delete the selected reports. Check your connection and try again.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -113,9 +130,11 @@ export default function AuthReport() {
     setIsBulkUpdating(true);
     const succeeded: string[] = [];
     let failed = 0;
+    let analysisFailed = 0;
     for (const reportId of selectedReports) {
       try {
-        await api.patch(`/reports/${reportId}/status?status=${newStatus}`);
+        const { data } = await api.patch(`/reports/${reportId}/status?status=${newStatus}`);
+        if (newStatus === "verified" && data.analysis_status === "failed") analysisFailed += 1;
         succeeded.push(reportId);
       } catch {
         failed += 1;
@@ -124,15 +143,11 @@ export default function AuthReport() {
     if (succeeded.length > 0) {
       setReports((prev) => prev.filter((r) => !succeeded.includes(r.report_id)));
       setSelectedReports((prev) => prev.filter((id) => !succeeded.includes(id)));
-      toast.success(
-        `${succeeded.length} report${succeeded.length === 1 ? "" : "s"} ${newStatus}`,
-      );
     }
-    if (failed > 0) {
-      toast.error(
-        `${failed} update${failed === 1 ? "" : "s"} failed — still selected, try again`,
-      );
-    }
+    const summary = `${succeeded.length} ${newStatus}${analysisFailed ? `; ${analysisFailed} photo analyses failed` : ""}${failed ? `; ${failed} updates failed and remain selected` : ""}.`;
+    if (failed === selectedReports.length) toast.error(summary);
+    else if (failed || analysisFailed) toast(summary);
+    else toast.success(summary);
     setIsBulkUpdating(false);
   };
 
@@ -319,7 +334,7 @@ export default function AuthReport() {
                       <button
                         type="button"
                         onClick={() => handleUpdateStatus(report.report_id, "verified")}
-                        disabled={isBulkUpdating}
+                        disabled={isBulkUpdating || !!updatingId || deleting}
                         className="flex items-center justify-center gap-1.5 py-2.5 rounded-full bg-[#005D90] hover:bg-[#004C77] text-white text-[11px] font-black uppercase tracking-widest transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-wait disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-[#005D90] focus-visible:outline-offset-2 motion-reduce:transition-none"
                       >
                         <CheckCircle size={14} strokeWidth={2.5} aria-hidden="true" /> Verify
@@ -327,7 +342,7 @@ export default function AuthReport() {
                       <button
                         type="button"
                         onClick={() => handleUpdateStatus(report.report_id, "rejected")}
-                        disabled={isBulkUpdating}
+                        disabled={isBulkUpdating || !!updatingId || deleting}
                         className="flex items-center justify-center gap-1.5 py-2.5 rounded-full bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-black uppercase tracking-widest transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-wait disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-red-600 focus-visible:outline-offset-2 motion-reduce:transition-none"
                       >
                         <XCircle size={14} strokeWidth={2.5} aria-hidden="true" /> Reject
@@ -354,7 +369,7 @@ export default function AuthReport() {
                 <button
                   type="button"
                   onClick={() => handleBulkStatus("verified")}
-                  disabled={isBulkUpdating}
+                  disabled={isBulkUpdating || !!updatingId || deleting}
                   className="bg-[#005D90] hover:bg-[#004C77] px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-colors duration-150 ease-out active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 motion-reduce:transition-none"
                 >
                   Verify selected
@@ -364,7 +379,7 @@ export default function AuthReport() {
                 <button
                   type="button"
                   onClick={() => handleBulkStatus("rejected")}
-                  disabled={isBulkUpdating}
+                  disabled={isBulkUpdating || !!updatingId || deleting}
                   className="bg-red-600/90 hover:bg-red-600 px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-colors duration-150 ease-out active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 motion-reduce:transition-none"
                 >
                   Reject selected
@@ -372,8 +387,8 @@ export default function AuthReport() {
               ) : null}
               <button
                 type="button"
-                onClick={handleBulkDelete}
-                disabled={isBulkUpdating}
+                onClick={() => { setDeleteError(null); setDeleteIds([...selectedReports]); }}
+                disabled={isBulkUpdating || !!updatingId || deleting}
                 className="border border-white/30 hover:bg-red-700 px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-colors duration-150 ease-out active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 motion-reduce:transition-none"
               >
                 Delete permanently
@@ -383,7 +398,19 @@ export default function AuthReport() {
         </>
       )}
 
-      {!loading && reports.length === 0 ? (
+      {deleteIds.length > 0 && (
+        <ConfirmDialog title="Permanently delete reports?" confirmLabel="Delete reports" busy={deleting}
+          error={deleteError} onRetry={handleBulkDelete}
+          onCancel={() => { setDeleteIds([]); setDeleteError(null); }} onConfirm={handleBulkDelete}>
+          Delete {deleteIds.length} selected {deleteIds.length === 1 ? "report" : "reports"}? This cannot be undone.
+        </ConfirmDialog>
+      )}
+      {loadFailed && (
+        <div role="alert" className="my-4 rounded-xl bg-red-50 p-4 text-sm text-red-800">
+          Couldn't load reports. <button type="button" className="font-semibold underline" onClick={() => setRetry((n) => n + 1)}>Retry</button>
+        </div>
+      )}
+      {!loading && !loadFailed && reports.length === 0 ? (
         <div className="text-center py-16 px-8 bg-[#fcfcfc] rounded-3xl border-2 border-dashed border-slate-200">
           <Inbox className="mx-auto text-slate-300 mb-3" size={32} aria-hidden="true" />
           <p className="font-bold text-slate-500">No {TAB_LABELS[filter].toLowerCase()} reports</p>

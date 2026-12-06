@@ -827,7 +827,7 @@ class _MapViewState extends State<MapView> with TickerProviderStateMixin {
                   const Hairline(),
 
                   // PERIOD — calendar always; the label explains the active
-                  // window (week cutoff vs Jan→month accumulation).
+                  // window (per-month Week 1–4 vs Jan→month accumulation).
                   const Eyebrow('Period'),
                   const SizedBox(height: 6),
                   GestureDetector(
@@ -857,7 +857,7 @@ class _MapViewState extends State<MapView> with TickerProviderStateMixin {
                         Text(
                           viewMode == 'accumulated'
                               ? 'accumulated'
-                              : (week == 4 ? 'to end' : 'to ${_shortMonth(selectedDate.month)} ${week * 7}'),
+                              : 'Week $week',
                           style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: inkMuted),
                         ),
                       ],
@@ -888,7 +888,7 @@ class _MapViewState extends State<MapView> with TickerProviderStateMixin {
                                 borderRadius: BorderRadius.circular(9),
                               ),
                               child: Text(
-                                'W$w',
+                                'Week $w',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 10.5,

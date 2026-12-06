@@ -58,10 +58,10 @@ function buildComposition(rows: DetectionRow[]) {
 export async function exportTrashLogsExcel(
   rows: DetectionRow[],
   meta: TrashLogExportMeta,
-): Promise<void> {
+): Promise<boolean> {
   if (rows.length === 0) {
     toastError("No rows match the current filters — nothing to export.");
-    return;
+    return false;
   }
 
   // Lazy chunk: the spreadsheet library lives behind this import.
@@ -172,6 +172,7 @@ export async function exportTrashLogsExcel(
     .toISOString()
     .slice(0, 10)}.xlsx`;
   XLSX.writeFile(wb, filename);
+  return true;
 }
 
 /** Local error helper — keeps the module free of a top-level toast import. */

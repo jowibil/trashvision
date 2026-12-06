@@ -86,12 +86,25 @@ export const MapOverlays = ({
   const thresholdMax = viewMode === "accumulated" ? 100 : 15;
   const effectiveThreshold = Math.min(threshold, thresholdMax);
 
+  const monthShort = selectedDate.toLocaleString("default", { month: "short" });
+  // Per-month windows cut only the SELECTED month's days (W4 = rest of the
+  // month), so the header never mentions January; accumulated mode is the
+  // only mode that spans Jan 1 onward.
+  const monthWeekEndDay =
+    week >= 4
+      ? new Date(
+          selectedDate.getFullYear(),
+          selectedDate.getMonth() + 1,
+          0,
+        ).getDate()
+      : week * 7;
+
   // One-line teasers so the collapsed chips still answer "what window is
   // on the map?" without opening anything.
   const calendarChipLabel =
     viewMode === "accumulated"
-      ? `Jan – ${selectedDate.toLocaleString("default", { month: "short" })}`
-      : `Wk ${week} · ${selectedDate.toLocaleString("default", { month: "short" })}`;
+      ? `Jan – ${monthShort}`
+      : `Week ${week} · ${monthShort}`;
 
   return (
     <div ref={overlaysRootRef} className="absolute inset-0 pointer-events-none">
@@ -248,15 +261,13 @@ export const MapOverlays = ({
               <div className="text-left">
                 <h3 className="text-sm font-black uppercase leading-tight tracking-widest">
                   {viewMode === "accumulated"
-                    ? `Jan – ${selectedDate.toLocaleString("default", { month: "short" })}`
-                    : `Week ${week} View`}
+                    ? `Jan – ${monthShort}`
+                    : `${monthShort} ${selectedDate.getFullYear()}`}
                 </h3>
                 <p className="text-[9px] font-bold text-left text-blue-600 uppercase">
                   {viewMode === "accumulated"
-                    ? `Accumulated · Jan 1 – end of ${selectedDate.toLocaleString("default", { month: "short" })} ${selectedDate.getFullYear()}`
-                    : `Cumulative: Jan 1 – ${selectedDate.toLocaleString("default", { month: "short" })} ${
-                        week === 4 ? "end of month" : week * 7
-                      }, ${selectedDate.getFullYear()}`}
+                    ? `Accumulated · Jan 1 – end of ${monthShort} ${selectedDate.getFullYear()}`
+                    : `Week ${week} · ${monthShort} 1 – ${monthShort} ${monthWeekEndDay}`}
                 </p>
               </div>
             </button>
@@ -287,11 +298,10 @@ export const MapOverlays = ({
 
             <div className="flex gap-1 mt-3">
               {WEEK_SLOTS.map((w) => {
-                // FIX: dropped the unused `start` (always Jan 1 now, not
-                // meaningful per-button) and relabeled as a "thru" checkpoint
-                // to match the server's cumulative week filter (hexbins
-                // endpoint aggregates with the same cutoff).
-                const end = w === 4 ? "end" : w * 7;
+                // Per-month chips read as Week 1–Week 4 of the selected month
+                // only; the exact day window for the active week is shown in
+                // the header subtitle above (the server cuts the selected
+                // month's days cumulatively, so Week 4 covers the rest of it).
                 return (
                   <button
                     type="button"
@@ -301,10 +311,7 @@ export const MapOverlays = ({
                       week === w ? "bg-blue-600" : "bg-slate-100 hover:bg-slate-200"
                     }`}
                   >
-                    <div className={`text-[11px] font-bold ${week === w ? "text-white" : "text-slate-700"}`}>Wk {w}</div>
-                    <div className={`text-[9px] mt-0.5 ${week === w ? "text-blue-100" : "text-slate-400"}`}>
-                      Thru {selectedDate.toLocaleString("default", { month: "short" })} {end}
-                    </div>
+                    <div className={`text-[11px] font-bold ${week === w ? "text-white" : "text-slate-700"}`}>Week {w}</div>
                   </button>
                 );
               })}

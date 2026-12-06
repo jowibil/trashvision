@@ -17,6 +17,7 @@ export interface Area {
 export function useAreas() {
   const [areas, setAreas] = useState<Area[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [isStale, setIsStale] = useState(false);
 
   // Stabilized with useCallback: previously `fetchAreas` was a new function
@@ -25,6 +26,7 @@ export function useAreas() {
   // re-run needlessly every render.
   const fetchAreas = useCallback(async () => {
     setLoading(true);
+    setFailed(false);
 
     // Cache-first (mobile getAreasCached parity): render the last known
     // area list immediately, then revalidate against the network below.
@@ -46,6 +48,7 @@ export function useAreas() {
       // Network failure keeps whatever is on screen (cache hit or empty) —
       // an error must never be masked as legitimately-empty data.
       console.error("Error fetching areas:", err);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -55,5 +58,5 @@ export function useAreas() {
     fetchAreas();
   }, [fetchAreas]);
 
-  return { areas, loading, isStale, refresh: fetchAreas };
+  return { areas, loading, isStale, failed, refresh: fetchAreas };
 }

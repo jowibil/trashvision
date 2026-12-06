@@ -1,0 +1,2868 @@
+[
+  {
+    "nodeid": "test/it411/test_areas.py::test_admin_deletes_an_area",
+    "case_ids": [
+      "AR-04"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "An admin removes a monitored area.",
+    "case": "",
+    "input": "DELETE /areas/{uuid} with an admin token",
+    "expected": "HTTP 204 and the row delete is committed.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.008
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_admin_saves_a_drawn_polygon",
+    "case_ids": [
+      "AR-01"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "An admin draws a new boundary on unclaimed ground and saves it.",
+    "case": "",
+    "input": "POST /areas/create handler called directly with a square polygon",
+    "expected": "the overlap guard finds nothing, one Area row is added with the drawn name and its centroid, and the response carries them.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.004
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_area_boundary_is_closed_geojson",
+    "case_ids": [
+      "AR-03"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "Leaflet must be able to draw every returned boundary.",
+    "case": "",
+    "input": "every area's boundary ring",
+    "expected": "each ring has at least four positions and closes on itself.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_area_creation_is_admin_only",
+    "case_ids": [
+      "AR-02"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "A citizen tries to draw a new area.",
+    "case": "",
+    "input": "POST /areas/create with a guest token",
+    "expected": "HTTP 403 Insufficient permissions.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.008
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_area_creation_requires_authentication",
+    "case_ids": [
+      "AR-02"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "An anonymous caller tries to draw a new area.",
+    "case": "",
+    "input": "POST /areas/create with a valid polygon and no token",
+    "expected": "HTTP 401 from require_role(\"admin\").",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.076
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_area_delete_checks_authorization_before_the_id",
+    "case_ids": [
+      "AR-04"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "An anonymous caller deletes an area with a malformed id.",
+    "case": "",
+    "input": "DELETE /areas/not-a-uuid without a token",
+    "expected": "HTTP 401 (the admin guard rejects the request before id parsing).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.078
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_area_delete_rejects_malformed_uuid",
+    "case_ids": [
+      "AR-04"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "An admin deletes an area with a malformed id.",
+    "case": "",
+    "input": "DELETE /areas/not-a-uuid with an admin token",
+    "expected": "HTTP 422 from the UUID path parameter (no query is executed).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_area_delete_requires_authentication",
+    "case_ids": [
+      "AR-04"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "An anonymous caller tries to delete an area.",
+    "case": "",
+    "input": "DELETE /areas/{random-uuid} without a token",
+    "expected": "HTTP 401.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.074
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_area_list_is_available_to_anonymous_visitors",
+    "case_ids": [
+      "AR-03"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "A logged-out visitor browses the map (\"Open Forecast\").",
+    "case": "",
+    "input": "GET /areas/ in-process with no token",
+    "expected": "HTTP 200 instead of a 401 (public-read guard).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 9.506
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_mobile_area_endpoint_matches_the_portal",
+    "case_ids": [
+      "AR-06"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "The Flutter app and the portal must see the same areas.",
+    "case": "",
+    "input": "GET /mobile/map/areas compared with GET /areas/",
+    "expected": "HTTP 200 and the same set of area ids on both surfaces.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.107
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_mobile_area_payload_carries_boundary",
+    "case_ids": [
+      "AR-06"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "The mobile map needs polygons to render sectors.",
+    "case": "",
+    "input": "GET /mobile/map/areas",
+    "expected": "every area exposes area_name, centre coordinates and boundary.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.087
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_overlapping_area_is_refused_with_409",
+    "case_ids": [
+      "AR-05"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "An admin draws a boundary on ground another area already covers.",
+    "case": "",
+    "input": "POST /areas/create where find_overlapping_areas reports [\"White Sand\"]",
+    "expected": "HTTP 409 with code area_overlap and the conflicting area names, and no area row is committed.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.01
+  },
+  {
+    "nodeid": "test/it411/test_areas.py::test_public_area_list_returns_boundaries",
+    "case_ids": [
+      "AR-03"
+    ],
+    "module": "Areas",
+    "type": "Functional",
+    "scenario": "The map page loads the drawn survey areas.",
+    "case": "",
+    "input": "GET /areas/",
+    "expected": "HTTP 200, at least one area, each with area_id, area_name, centre coordinates and a GeoJSON Polygon boundary.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 17.345
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_chat_caps_history_turns",
+    "case_ids": [
+      "CH-04"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "A client sends more context than the rolling window allows.",
+    "case": "",
+    "input": "POST /gemini/chat with 9 history turns",
+    "expected": "HTTP 422 (max 8 turns).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.083
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_chat_caps_message_length",
+    "case_ids": [
+      "CH-04"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "A caller tries to send an oversized prompt.",
+    "case": "",
+    "input": "POST /gemini/chat with a 1001-character message",
+    "expected": "HTTP 422 from the max_length=1000 field.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.079
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_chat_forwards_trimmed_history_to_the_model",
+    "case_ids": [
+      "CH-01"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "A follow-up question carries two previous turns.",
+    "case": "",
+    "input": "POST /gemini/chat with 2 history turns",
+    "expected": "the service receives both turns, lowercased roles intact.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_chat_rejects_blank_message",
+    "case_ids": [
+      "CH-04"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "A user submits an empty chat message.",
+    "case": "",
+    "input": "POST /gemini/chat with message=\"   \"",
+    "expected": "HTTP 422 before any Gemini request is made.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.079
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_chat_rejects_non_uuid_conversation_id",
+    "case_ids": [
+      "CH-04"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "A client sends a hand-made conversation id.",
+    "case": "",
+    "input": "POST /gemini/chat with conversation_id=\"abc123\"",
+    "expected": "HTTP 422 (a real UUID is required before the Gemini call).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.077
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_chat_rejects_unknown_history_role",
+    "case_ids": [
+      "CH-04"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "A client sends a history turn with a system role.",
+    "case": "",
+    "input": "POST /gemini/chat with history role=\"system\"",
+    "expected": "HTTP 422 (only user/model are accepted).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.07
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_chat_replies_and_echoes_the_conversation",
+    "case_ids": [
+      "CH-04"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "A logged-out visitor asks the assistant a question.",
+    "case": "",
+    "input": "POST /gemini/chat with a valid body (Gemini reply stubbed)",
+    "expected": "HTTP 200 with the model reply and the same conversation_id.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.009
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_chat_route_is_rate_limited_to_ten_messages_per_minute",
+    "case_ids": [
+      "CH-03"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "One visitor tries to run up the Gemini bill.",
+    "case": "",
+    "input": "the decorators on routes/chat.py chat_endpoint",
+    "expected": "the route carries a 10/minute slowapi limit.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_chat_schema_defaults_to_empty_history",
+    "case_ids": [
+      "CH-04"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "A first message has no prior context.",
+    "case": "",
+    "input": "Chat(conversation_id=..., message=\"Hi\")",
+    "expected": "history defaults to an empty list.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_chat_schema_rejects_a_missing_message",
+    "case_ids": [
+      "CH-04"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "A client posts only a conversation id.",
+    "case": "",
+    "input": "Chat(conversation_id=..., message missing)",
+    "expected": "pydantic ValidationError.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_chat.py::test_model_failure_returns_a_generic_message_without_leaking_details",
+    "case_ids": [
+      "CH-02"
+    ],
+    "module": "Chat",
+    "type": "Validation",
+    "scenario": "The Gemini call fails (bad/expired API key, provider error).",
+    "case": "",
+    "input": "get_chat_reply() with a provider exception raised inside the SDK",
+    "expected": "a user-facing fallback string with no API key, stack trace or provider internals, so the endpoint still answers 200.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 2.861
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_all_model_tables_exist_in_the_database",
+    "case_ids": [
+      "DB-05"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "The deployed schema must contain every table the ORM declares.",
+    "case": "",
+    "input": "Base.metadata.tables compared with information_schema.tables",
+    "expected": "no model table is missing from the live database.",
+    "solution": "Apply the pending migration (alembic upgrade head with the unpooled DATABASE_URL). Revision d2f4a8c61b70 creates email_verifications, so until it is applied every verification-code insert fails and account sign-up silently sends no code.",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.255
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_connection_pool_recycles_idle_sockets",
+    "case_ids": [
+      "DB-04"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "Neon closes idle connections; the pool must not hand them out.",
+    "case": "",
+    "input": "inspect the engine pool configuration",
+    "expected": "pool_pre_ping is on and pool_recycle is below the 5-minute cutoff.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_core_tables_hold_expected_data",
+    "case_ids": [
+      "DB-03"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "The production dataset is present and countable.",
+    "case": "",
+    "input": "COUNT(*) on areas, detections, drone_flight_logs, reports",
+    "expected": "every count is a non-negative integer and areas/detections are non-empty.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.432
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_database_accepts_a_connection",
+    "case_ids": [
+      "DB-04"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "The API opens a pooled connection to the PostgreSQL/PostGIS DB.",
+    "case": "",
+    "input": "SELECT 1 on settings.DATABASE_URL",
+    "expected": "the server answers 1 without error.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.246
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_database_is_at_the_repository_head_revision",
+    "case_ids": [
+      "DB-01"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "Deploys must run the whole migration chain, not part of it.",
+    "case": "",
+    "input": "alembic_version.version_num vs the repository's head revision",
+    "expected": "the stamped revision equals the migration no other revises.",
+    "solution": "Run `DATABASE_URL=<unpooled-url> alembic upgrade head` and gate the backend deploy on it (railway.toml / CI), so a merged migration can never ship while production lags one revision behind.",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.248
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_get_db_closes_its_session",
+    "case_ids": [
+      "DB-04"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "The request-scoped session dependency always releases the session.",
+    "case": "",
+    "input": "consume one get_db() generator to completion",
+    "expected": "exactly one session was created and closed.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_postgis_extension_is_installed",
+    "case_ids": [
+      "DB-02"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "Spatial features (hexbins, area boundaries) need PostGIS.",
+    "case": "",
+    "input": "SELECT extversion FROM pg_extension WHERE extname='postgis'",
+    "expected": "one PostGIS version row is returned.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.25
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_report_idempotency_index_exists",
+    "case_ids": [
+      "DB-06"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "Offline report retries rely on a unique idempotency key.",
+    "case": "",
+    "input": "pg_indexes lookup for ux_reports_client_report_id",
+    "expected": "the unique index created by migration 9d2e4f6a8b0c exists.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.247
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_stamped_revision_is_a_known_migration",
+    "case_ids": [
+      "DB-01"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "The live database is stamped with a revision this repo defines.",
+    "case": "",
+    "input": "alembic_version.version_num compared with migrations/versions/*.py",
+    "expected": "the stamped revision exists in a repository revision file.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.246
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_user_email_uniqueness_is_enforced",
+    "case_ids": [
+      "DB-06"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "Two accounts must never share an email address.",
+    "case": "",
+    "input": "GROUP BY email HAVING count(*) > 1 on users",
+    "expected": "zero duplicate rows.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.247
+  },
+  {
+    "nodeid": "test/it411/test_database.py::test_users_table_has_the_consent_columns",
+    "case_ids": [
+      "DB-05"
+    ],
+    "module": "Database",
+    "type": "Integration",
+    "scenario": "Registration records the accepted Terms/Privacy version.",
+    "case": "",
+    "input": "information_schema.columns for users",
+    "expected": "accepted_terms_at and accepted_terms_version both exist.",
+    "solution": "Same pending migration (d2f4a8c61b70) adds both columns; apply it before the next deploy, otherwise register_user's INSERT references columns the database does not have.",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.267
+  },
+  {
+    "nodeid": "test/it411/test_deployment.py::test_backend_pipeline_builds_the_image_and_migrates",
+    "case_ids": [
+      "DEP-01"
+    ],
+    "module": "Deployment",
+    "type": "Integration",
+    "scenario": "A backend change merges to main.",
+    "case": "",
+    "input": ".github/workflows/deploy-main.yml and railway.toml",
+    "expected": "the backend job triggers on backend/**, ml/**, Dockerfile and railway.toml, deploys with the Railway CLI, and the release command runs alembic upgrade head against the unpooled URL before the container serves traffic.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.003
+  },
+  {
+    "nodeid": "test/it411/test_deployment.py::test_branch_checks_gate_the_merge",
+    "case_ids": [
+      "DEP-05"
+    ],
+    "module": "Deployment",
+    "type": "Integration",
+    "scenario": "A pull request targets dev/main before a production deploy.",
+    "case": "",
+    "input": ".github/workflows/branch-checks.yml",
+    "expected": "the pull_request workflow fails on tracked env files, imports the backend app, runs the upload contract test and builds the portal.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.002
+  },
+  {
+    "nodeid": "test/it411/test_deployment.py::test_cors_preflight_allows_the_portal_origin",
+    "case_ids": [
+      "DEP-03"
+    ],
+    "module": "Deployment",
+    "type": "Integration",
+    "scenario": "The portal's browser sends a CORS preflight to the API.",
+    "case": "",
+    "input": "OPTIONS /reports/ with Origin https://trashvision.pages.dev",
+    "expected": "HTTP 200 and Access-Control-Allow-Origin echoing the portal.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.082
+  },
+  {
+    "nodeid": "test/it411/test_deployment.py::test_portal_pipeline_builds_with_the_api_url_and_publishes_pages",
+    "case_ids": [
+      "DEP-02"
+    ],
+    "module": "Deployment",
+    "type": "Integration",
+    "scenario": "A portal change merges to main.",
+    "case": "",
+    "input": "the web job in deploy-main.yml",
+    "expected": "it runs npm ci, builds with VITE_API_URL pointed at the Railway API, and publishes dist/ with wrangler pages deploy.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_deployment.py::test_release_runs_before_the_new_container_serves_and_health_passes",
+    "case_ids": [
+      "DEP-04"
+    ],
+    "module": "Deployment",
+    "type": "Integration",
+    "scenario": "A deploy ships a new Alembic revision.",
+    "case": "",
+    "input": "railway.toml release phase plus GET / on the deployed origin",
+    "expected": "the release command applies migrations before the swap, the healthcheck path is the API root, and it answers 200 with the service banner.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.073
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_batch_processing_is_admin_only",
+    "case_ids": [
+      "DT-02"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "A community account tries to queue drone inference.",
+    "case": "",
+    "input": "POST /detections/process with a community token",
+    "expected": "HTTP 403 Insufficient permissions.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_cloudinary_upload_returns_the_secure_url",
+    "case_ids": [
+      "DT-03"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "A processed drone frame is archived to the image CDN.",
+    "case": "",
+    "input": "upload_file_path() with the uploader stubbed to return secure_url",
+    "expected": "the secure URL is returned and the file was sent under the trashvision/detections folder.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.025
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_delete_is_admin_only",
+    "case_ids": [
+      "DT-10"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "A citizen tries to delete a detection.",
+    "case": "",
+    "input": "DELETE /detections/{uuid} with a guest token",
+    "expected": "HTTP 403 Insufficient permissions.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_delete_requires_authentication",
+    "case_ids": [
+      "DT-10"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "An anonymous visitor tries to remove detection data.",
+    "case": "",
+    "input": "DELETE /detections/{random-uuid} without a token",
+    "expected": "HTTP 401 from require_role(\"admin\").",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.08
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_detail_rejects_malformed_uuid",
+    "case_ids": [
+      "DT-10"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "A malformed detection id reaches the detail route.",
+    "case": "",
+    "input": "GET /detections/not-a-uuid",
+    "expected": "HTTP 400 Invalid detection_id UUID format.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.069
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_detail_returns_404_for_unknown_id",
+    "case_ids": [
+      "DT-10"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "A stale drawer link points at a removed detection.",
+    "case": "",
+    "input": "GET /detections/{random-uuid}",
+    "expected": "HTTP 404 Detection not found.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.095
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_fuzzy_matcher_tolerates_one_typo",
+    "case_ids": [
+      "DT-09"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "The search scorer is fed a one-letter typo.",
+    "case": "",
+    "input": "matched_values(\"plastik\", [\"plastic\", \"glass\", \"metal\"])",
+    "expected": "\"plastic\" is the only matched value.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_gps_is_read_from_the_frame_exif",
+    "case_ids": [
+      "DT-07"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "A drone frame carries its own GPS fix in EXIF.",
+    "case": "",
+    "input": "a JPEG tagged with 7.42N / 125.56E, and one untagged JPEG",
+    "expected": "(7.42, 125.56) for the tagged frame and (None, None) without EXIF.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.011
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_model_declares_the_five_trash_classes",
+    "case_ids": [
+      "DT-04"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "The detector must label with the classes the app displays.",
+    "case": "",
+    "input": "ml/data.yaml",
+    "expected": "nc = 5 and the composite/glass/metal/plastic/styrofoam names.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_page_size_bounds_are_enforced",
+    "case_ids": [
+      "DT-08"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "A caller requests an illegal page size.",
+    "case": "",
+    "input": "GET /detections/?limit=0 then limit=1001",
+    "expected": "HTTP 422 for both requests.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.146
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_paged_item_carries_map_metadata",
+    "case_ids": [
+      "DT-08"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "The map drawer needs coordinates and box geometry per detection.",
+    "case": "",
+    "input": "GET /detections/?limit=1",
+    "expected": "the item exposes latitude, longitude, confidence and bounding boxes.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.095
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_paged_read_returns_envelope",
+    "case_ids": [
+      "DT-08"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "The TrashLogs table requests one page of detections.",
+    "case": "",
+    "input": "GET /detections/?limit=5",
+    "expected": "HTTP 200 with items, total, limit, offset and pages; at most 5 items.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.125
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_process_rejects_malformed_flight_id",
+    "case_ids": [
+      "DT-01"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "The admin form submits a corrupted flight identifier.",
+    "case": "",
+    "input": "POST /detections/process flight_id=\"123\"",
+    "expected": "HTTP 400 Invalid flight_id UUID format.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.005
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_process_requires_flight_id",
+    "case_ids": [
+      "DT-01"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "An admin queues standalone inference without naming a flight.",
+    "case": "",
+    "input": "POST /detections/process with one image and no flight_id",
+    "expected": "HTTP 400 \"flight_id is required\" before any inference runs.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_stage_b_merges_overlapping_boxes_in_one_frame",
+    "case_ids": [
+      "DT-06"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "One frame yields two boxes on the same object.",
+    "case": "",
+    "input": "boxes [10,10,110,110] and [14,14,114,114] (IoU > 0.5) plus a distant box [400,400,500,500]",
+    "expected": "two clusters -- the overlapping pair is one object, the distant box is another -- and every box appears exactly once.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.019
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_typo_tolerant_search",
+    "case_ids": [
+      "DT-09"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "A user types \"plastik\" (one typo) into the log search box.",
+    "case": "",
+    "input": "GET /detections/?q=plastik&limit=5",
+    "expected": "HTTP 200 with plastic detections instead of an empty page.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.118
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_unknown_search_term_returns_empty_set",
+    "case_ids": [
+      "DT-09"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "A search term matches no waste class or area name.",
+    "case": "",
+    "input": "GET /detections/?q=zzzznotathing&limit=5",
+    "expected": "HTTP 200 with an empty items list (filtered, not unfiltered).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.113
+  },
+  {
+    "nodeid": "test/it411/test_detections.py::test_waste_type_filter",
+    "case_ids": [
+      "DT-09"
+    ],
+    "module": "Detections",
+    "type": "Functional",
+    "scenario": "An operator filters the log to plastic only.",
+    "case": "",
+    "input": "GET /detections/?waste_type=plastic&limit=10",
+    "expected": "HTTP 200 and every item has waste_type \"plastic\".",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.117
+  },
+  {
+    "nodeid": "test/it411/test_email_service.py::test_expired_verification_code_is_refused",
+    "case_ids": [
+      "EM-04"
+    ],
+    "module": "Email Service",
+    "type": "Unit",
+    "scenario": "A citizen enters an old verification code after the 10 minutes.",
+    "case": "",
+    "input": "verify_email_code() where the expiry-filtered lookup finds no row",
+    "expected": "HTTP 400 \"Invalid or expired verification code\"; nothing is marked verified.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.002
+  },
+  {
+    "nodeid": "test/it411/test_email_service.py::test_reset_email_states_the_real_three_minute_lifetime",
+    "case_ids": [
+      "EM-02"
+    ],
+    "module": "Email Service",
+    "type": "Unit",
+    "scenario": "A citizen requests a password reset code.",
+    "case": "",
+    "input": "send_reset_email(\"juan@example.com\", \"654321\")",
+    "expected": "the body carries the code and the real 3-minute expiry.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_email_service.py::test_send_email_delivers_over_smtp_ssl",
+    "case_ids": [
+      "EM-05"
+    ],
+    "module": "Email Service",
+    "type": "Unit",
+    "scenario": "The mail helper sends a plain-text message to Gmail SMTP.",
+    "case": "",
+    "input": "send_email(\"juan@example.com\", \"Subject\", \"Body\")",
+    "expected": "True, one SMTP_SSL connection on port 465 that logged in and accepted exactly one message.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.011
+  },
+  {
+    "nodeid": "test/it411/test_email_service.py::test_send_email_returns_false_when_login_fails",
+    "case_ids": [
+      "EM-03"
+    ],
+    "module": "Email Service",
+    "type": "Unit",
+    "scenario": "The SMTP account is rejected while connecting.",
+    "case": "",
+    "input": "login() raises smtplib.SMTPAuthenticationError",
+    "expected": "False is returned; the sign-up flow is not failed by mail.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.003
+  },
+  {
+    "nodeid": "test/it411/test_email_service.py::test_send_email_returns_false_when_smtp_is_unreachable",
+    "case_ids": [
+      "EM-03"
+    ],
+    "module": "Email Service",
+    "type": "Unit",
+    "scenario": "SMTP is down while a background task tries to send.",
+    "case": "",
+    "input": "SMTP_SSL raises OSError(\"smtp unreachable\")",
+    "expected": "False is returned and the exception is logged, never raised.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.002
+  },
+  {
+    "nodeid": "test/it411/test_email_service.py::test_send_email_sets_recipient_and_subject_headers",
+    "case_ids": [
+      "EM-05"
+    ],
+    "module": "Email Service",
+    "type": "Unit",
+    "scenario": "The envelope headers must address the right citizen.",
+    "case": "",
+    "input": "send_email to juan@example.com with subject \"Subject\"",
+    "expected": "the message To header is the citizen address and Subject matches.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.002
+  },
+  {
+    "nodeid": "test/it411/test_email_service.py::test_smtp_timeout_is_bounded",
+    "case_ids": [
+      "EM-06"
+    ],
+    "module": "Email Service",
+    "type": "Unit",
+    "scenario": "A dead mail server must not pin a worker thread.",
+    "case": "",
+    "input": "inspect SMTP_TIMEOUT_SECONDS",
+    "expected": "the timeout is set and at most 30 seconds.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_email_service.py::test_verification_codes_live_for_ten_minutes",
+    "case_ids": [
+      "EM-04"
+    ],
+    "module": "Email Service",
+    "type": "Unit",
+    "scenario": "The copy in the verification mail must match the real expiry.",
+    "case": "",
+    "input": "auth_service.EMAIL_VERIFICATION_TTL_MINUTES",
+    "expected": "exactly 10 minutes.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_email_service.py::test_verification_email_carries_code_and_ttl",
+    "case_ids": [
+      "EM-01"
+    ],
+    "module": "Email Service",
+    "type": "Unit",
+    "scenario": "A new account is issued an email verification code.",
+    "case": "",
+    "input": "send_verification_email(\"juan@example.com\", \"123456\", 10)",
+    "expected": "the body contains the code and the 10-minute lifetime.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_admin_deletes_a_flight",
+    "case_ids": [
+      "FA-06"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "An admin removes a flight that was logged by mistake.",
+    "case": "",
+    "input": "DELETE /flights/{uuid} with an admin token",
+    "expected": "HTTP 200 \"Flight log deleted\" and the row delete is committed.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.009
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_admin_records_a_flight",
+    "case_ids": [
+      "FA-01"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "An admin records a completed drone flight.",
+    "case": "",
+    "input": "routes.flights.create_flight() with area, date and notes (handler called directly so no production row is written)",
+    "expected": "one DroneFlightLog row is added with the submitted values and the area id parsed to a UUID, then committed.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_batch_upload_pipeline_extracts_frames_and_clusters_them",
+    "case_ids": [
+      "FA-04"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "An admin uploads a batch of geotagged drone frames.",
+    "case": "",
+    "input": "two JPEGs with EXIF GPS 2 m apart through _extract_frames_sync",
+    "expected": "both frames are read with their GPS fix and image bytes, and Stage A groups the neighbouring frames into one cluster.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.011
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_flight_creation_is_admin_only",
+    "case_ids": [
+      "FA-02"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "A citizen tries to create a drone flight log.",
+    "case": "",
+    "input": "POST /flights/ with a guest token and a valid body",
+    "expected": "HTTP 403 Insufficient permissions.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_flight_detail_rejects_malformed_uuid",
+    "case_ids": [
+      "FA-07"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "A malformed flight id reaches the detail route.",
+    "case": "",
+    "input": "GET /flights/not-a-uuid",
+    "expected": "HTTP 400 Invalid flight UUID format.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_flight_detail_reports_pipeline_stats",
+    "case_ids": [
+      "FA-07"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "The upload result page reloads and asks what happened to a flight.",
+    "case": "",
+    "input": "GET /flights/{uuid} where the flight has 3 images (2 done, 1 pending) and 7 detections",
+    "expected": "HTTP 200 with flight_details plus stats.images_total=3, images_done=2, images_pending=1, detections_total=7.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.008
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_flight_detail_returns_404_for_unknown_flight",
+    "case_ids": [
+      "FA-07"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "A stale link points at a flight that no longer exists.",
+    "case": "",
+    "input": "GET /flights/{random-uuid}",
+    "expected": "HTTP 404 Flight not found.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.005
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_flight_list_requires_authentication",
+    "case_ids": [
+      "FA-03"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "An anonymous visitor requests the drone flight log.",
+    "case": "",
+    "input": "GET /flights/ without a token",
+    "expected": "HTTP 401 (flight logs are internal operations data).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.072
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_flight_list_returns_logs",
+    "case_ids": [
+      "FA-03"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "A signed-in guest opens the flight log list.",
+    "case": "",
+    "input": "GET /flights/ with a guest token against an empty table",
+    "expected": "HTTP 200 and an empty JSON list (no error, no rows).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.008
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_stage_a_clustering_singletons_frames_without_gps",
+    "case_ids": [
+      "DT-05"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "A batch mixes geotagged and EXIF-less frames.",
+    "case": "",
+    "input": "three frames, one without GPS",
+    "expected": "the EXIF-less frame becomes its own singleton cluster and every frame appears exactly once across the clusters.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.083
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_upload_batch_requires_authentication",
+    "case_ids": [
+      "FA-05"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "An anonymous caller tries to push drone frames.",
+    "case": "",
+    "input": "POST /flights/upload-batch without a token",
+    "expected": "HTTP 401 before any file is written or flight row created.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.074
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_upload_batch_requires_files",
+    "case_ids": [
+      "FA-04"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "The upload form posts metadata but no frames.",
+    "case": "",
+    "input": "POST /flights/upload-batch with form fields only",
+    "expected": "HTTP 422 (files is a required multipart field).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.014
+  },
+  {
+    "nodeid": "test/it411/test_flights.py::test_upload_cap_error_shape_is_renderable",
+    "case_ids": [
+      "FA-05"
+    ],
+    "module": "Flights",
+    "type": "Functional",
+    "scenario": "An over-cap upload must return a machine-readable rejection.",
+    "case": "",
+    "input": "_cap_error(\"too_many_files\", ...) with limit=250, received=300",
+    "expected": "HTTP 413 whose detail carries error, limit and received.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_acknowledge_is_admin_only",
+    "case_ids": [
+      "IN-02"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "A citizen tries to dismiss a city-wide alert.",
+    "case": "",
+    "input": "POST /insights/{uuid}/acknowledge with a guest token",
+    "expected": "HTTP 403 Insufficient permissions.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_acknowledge_rejects_malformed_uuid",
+    "case_ids": [
+      "IN-02"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "A malformed insight id reaches the acknowledge route.",
+    "case": "",
+    "input": "POST /insights/not-a-uuid/acknowledge as admin",
+    "expected": "HTTP 400 Invalid insight UUID format.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.005
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_acknowledge_requires_authentication",
+    "case_ids": [
+      "IN-02"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "An anonymous visitor tries to dismiss an alert.",
+    "case": "",
+    "input": "POST /insights/{uuid}/acknowledge without a token",
+    "expected": "HTTP 401.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.068
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_acknowledge_returns_404_for_unknown_insight",
+    "case_ids": [
+      "IN-02"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "An admin dismisses an alert that another admin already purged.",
+    "case": "",
+    "input": "POST /insights/{random-uuid}/acknowledge as admin",
+    "expected": "HTTP 404 Insight not found.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.005
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_active_insights_contract",
+    "case_ids": [
+      "IN-01"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "The dashboard banner and mobile alert card load alerts.",
+    "case": "",
+    "input": "GET /insights/",
+    "expected": "HTTP 200 with an alerts list and a digest key (null when none).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.092
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_admin_acknowledges_an_active_insight",
+    "case_ids": [
+      "IN-02"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "An admin dismisses a city-wide alert after dispatching a sweep.",
+    "case": "",
+    "input": "POST /insights/{uuid}/acknowledge where the row is still active",
+    "expected": "HTTP 200 {status: acknowledged}, acknowledged_at stamped and the row kept (audit trail), then committed.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_alert_message_covers_the_documented_edge_cases",
+    "case_ids": [
+      "IN-01"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "The templated alert copy must never invent facts.",
+    "case": "",
+    "input": "zero detections; a High area with CCI and top type; a +25% change",
+    "expected": "zero says \"0 detections\"; a normal alert prints the CCI, the top type share and the signed monthly change, and recommends a sweep.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_alert_payload_fields_and_severity",
+    "case_ids": [
+      "IN-01"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "An alert row must be renderable and use the map's severity scale.",
+    "case": "",
+    "input": "GET /insights/ -> alerts",
+    "expected": "each alert carries insight_id, area_name, severity in {Low, Medium, High, Critical} and a message ending in a period.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.086
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_area_without_boundary_is_never_critical",
+    "case_ids": [
+      "IN-01"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "An area has detections but no drawn boundary (no denominator).",
+    "case": "",
+    "input": "severity_from_cci(None)",
+    "expected": "\"Low\" -- no density can be claimed without an area size.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_previous_month_rolls_over_the_year",
+    "case_ids": [
+      "IN-01"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "A January digest compares against the previous December.",
+    "case": "",
+    "input": "_previous_month(2027, 1) and _previous_month(2026, 11)",
+    "expected": "(2026, 12) and (2026, 10).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_severity_bands_follow_the_cci_scale",
+    "case_ids": [
+      "IN-01"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "Alert severity must be the same ruler as the map's CCI chip.",
+    "case": "",
+    "input": "CCI values 0, 2, 5, 10, 20, 20.1",
+    "expected": "Low, Low, Low, Medium, High, Critical.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_insights.py::test_weekly_sweep_is_scheduled_and_guarded_by_the_env_flag",
+    "case_ids": [
+      "IN-03"
+    ],
+    "module": "Insights",
+    "type": "Integration",
+    "scenario": "The background sweep must run exactly once per deployment.",
+    "case": "",
+    "input": "insights_service sweep constants and main.py's start guard",
+    "expected": "a 7-day interval and a SWEEP_ENABLED guard around the thread.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_logs.py::test_dashboard_summary_contract",
+    "case_ids": [
+      "LG-02"
+    ],
+    "module": "Logs",
+    "type": "Functional",
+    "scenario": "The dashboard asks for every headline metric in one call.",
+    "case": "",
+    "input": "GET /logs/summary",
+    "expected": "HTTP 200 with total_detections, most_frequent_type, most_affected_area, weekly_trends, area_cci, waste_composition and hotspot_zones.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.42
+  },
+  {
+    "nodeid": "test/it411/test_logs.py::test_logs_by_area_rejects_malformed_uuid",
+    "case_ids": [
+      "LG-04"
+    ],
+    "module": "Logs",
+    "type": "Functional",
+    "scenario": "A malformed area id is used in the trash-log path.",
+    "case": "",
+    "input": "GET /logs/not-a-uuid against the app router",
+    "expected": "HTTP 400 \"Invalid area ID\" (a client error, not a server error).",
+    "solution": "routes/logs.py parses area ids through _parse_area_uuid(), which raises HTTPException(400, \"Invalid area ID\") on ValueError, in both get_trash_logs() and get_logs_by_area().",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_logs.py::test_logs_by_area_returns_only_that_area",
+    "case_ids": [
+      "LG-04"
+    ],
+    "module": "Logs",
+    "type": "Functional",
+    "scenario": "An operator filters the trash log to one sector.",
+    "case": "",
+    "input": "GET /logs/{area_id} for the first deployed area",
+    "expected": "HTTP 200 and every row belongs to that area.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.083
+  },
+  {
+    "nodeid": "test/it411/test_logs.py::test_summary_area_cci_window_is_reported",
+    "case_ids": [
+      "LG-02"
+    ],
+    "module": "Logs",
+    "type": "Functional",
+    "scenario": "The density panel needs the window its numbers describe.",
+    "case": "",
+    "input": "GET /logs/summary -> area_cci",
+    "expected": "a window with year, month, label and latest_survey_date, plus per-area rows sorted densest first with a numeric or null CCI.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.665
+  },
+  {
+    "nodeid": "test/it411/test_logs.py::test_summary_composition_sums_to_one_hundred",
+    "case_ids": [
+      "LG-02"
+    ],
+    "module": "Logs",
+    "type": "Functional",
+    "scenario": "The composition donut must add up to a full circle.",
+    "case": "",
+    "input": "GET /logs/summary -> waste_composition percentages",
+    "expected": "the percentages sum to 100.0 (+-0.5 for rounding).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.186
+  },
+  {
+    "nodeid": "test/it411/test_logs.py::test_summary_weekly_trends_has_seven_days",
+    "case_ids": [
+      "LG-02"
+    ],
+    "module": "Logs",
+    "type": "Functional",
+    "scenario": "The mobile home screen renders a Mon-Sun activity chart.",
+    "case": "",
+    "input": "GET /logs/summary -> weekly_trends",
+    "expected": "exactly 7 non-negative integers.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.404
+  },
+  {
+    "nodeid": "test/it411/test_logs.py::test_trash_log_excel_export_is_wired_to_the_xlsx_library",
+    "case_ids": [
+      "LG-03"
+    ],
+    "module": "Logs",
+    "type": "Functional",
+    "scenario": "An admin exports the trash log to a spreadsheet.",
+    "case": "",
+    "input": "the TrashLogs page and its export service",
+    "expected": "the page calls exportTrashLogsExcel, which lazily imports the xlsx library and writes a TrashVision_TrashLogs_<date>.xlsx file.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.003
+  },
+  {
+    "nodeid": "test/it411/test_logs.py::test_trash_log_list_is_public",
+    "case_ids": [
+      "LG-01"
+    ],
+    "module": "Logs",
+    "type": "Functional",
+    "scenario": "The admin TrashLogs page loads without signing in.",
+    "case": "",
+    "input": "GET /logs/",
+    "expected": "HTTP 200 with a list of aggregated trash-log rows.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.088
+  },
+  {
+    "nodeid": "test/it411/test_logs.py::test_update_trash_logs_creates_a_row_for_a_new_group",
+    "case_ids": [
+      "LG-05"
+    ],
+    "module": "Logs",
+    "type": "Functional",
+    "scenario": "Stage B finishes a flight and the log rollup runs.",
+    "case": "",
+    "input": "3 plastic detections and 1 verified plastic report for one area",
+    "expected": "one new TrashLog is added with detection_count=3, report_count=1, and the transaction is committed.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_logs.py::test_update_trash_logs_updates_an_existing_row",
+    "case_ids": [
+      "LG-05"
+    ],
+    "module": "Logs",
+    "type": "Functional",
+    "scenario": "The rollup runs again for a group that already has a log row.",
+    "case": "",
+    "input": "an existing TrashLog for (plastic, area) and 5 fresh detections",
+    "expected": "the existing row is updated in place (no duplicate insert).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.003
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_accumulated_mode_covers_the_whole_year_window",
+    "case_ids": [
+      "MP-02"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "The operator switches the map to accumulated mode.",
+    "case": "",
+    "input": "GET .../hexbins?month=11&year=2026&mode=accumulated",
+    "expected": "HTTP 200 and at least the detections of month mode.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.572
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_both_clients_cache_the_map_payloads_for_offline_use",
+    "case_ids": [
+      "MP-10"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "The map is reopened with no network on either client.",
+    "case": "",
+    "input": "web mapCache.ts, web MapView chip, mobile map_cache table",
+    "expected": "both clients persist the API payloads locally and the web map shows a Cached chip instead of an empty canvas.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.003
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_drawer_batch_resolves_detection_ids",
+    "case_ids": [
+      "MP-11"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "A user clicks a hex cell and the drawer asks for its detections.",
+    "case": "",
+    "input": "POST /flights/areas/{area}/images/batch with an empty id list",
+    "expected": "HTTP 200 and an empty list (no lookup performed).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.083
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_hex_grid_clamps_are_sane",
+    "case_ids": [
+      "MP-07"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "Adaptive hex sizing must stay inside documented bounds.",
+    "case": "",
+    "input": "HEX_EDGE_MIN_M, HEX_EDGE_MAX_M, DEFAULT_EDGE_M",
+    "expected": "min < default < max, all positive.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_hexbin_pipeline_failure_is_an_opaque_500",
+    "case_ids": [
+      "MP-11"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "The PostGIS hex aggregation raises internally.",
+    "case": "",
+    "input": "GET .../hexbins with MobileMapService.calculate_hex_tiles raising",
+    "expected": "HTTP 500 with the generic tile message (no SQL or geometry leak).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.009
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_hexbins_rejects_malformed_area_uuid",
+    "case_ids": [
+      "MP-04"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "A malformed area id reaches the hexbin route.",
+    "case": "",
+    "input": "GET /flights/areas/not-a-uuid/hexbins?month=11&year=2026",
+    "expected": "HTTP 400 Invalid area UUID format.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.074
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_hexbins_rejects_unknown_mode",
+    "case_ids": [
+      "MP-05"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "A client sends a mode other than month/accumulated.",
+    "case": "",
+    "input": "GET .../hexbins?month=11&year=2026&mode=weekly",
+    "expected": "HTTP 422 from the mode pattern.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.074
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_hexbins_rejects_week_out_of_range",
+    "case_ids": [
+      "MP-05"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "A client sends a fifth week, which the month window has not.",
+    "case": "",
+    "input": "GET .../hexbins?month=11&year=2026&week=5",
+    "expected": "HTTP 422 from the Query(ge=1, le=4) bound.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.075
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_hexbins_requires_month_and_year",
+    "case_ids": [
+      "MP-05"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "A client omits the date window the tiles must describe.",
+    "case": "",
+    "input": "GET .../hexbins?year=2026 (no month)",
+    "expected": "HTTP 422 for the missing required query parameter.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.069
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_hexbins_returns_tiles_and_aggregates",
+    "case_ids": [
+      "MP-01"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "The map requests hexbin tiles for the latest survey month.",
+    "case": "",
+    "input": "GET /flights/areas/{area}/hexbins?month=11&year=2026",
+    "expected": "HTTP 200 with a tiles list plus total_detections and latest_detection_at aggregates.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.368
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_image_collection_pins_share_the_tile_window",
+    "case_ids": [
+      "MP-11"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "The map needs pin records for the same month as the hexes.",
+    "case": "",
+    "input": "GET /flights/areas/{area}/collection?month=11&year=2026",
+    "expected": "HTTP 200 and a list of detections carrying coordinates and boxes.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.157
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_mobile_batch_rejects_invalid_id_list",
+    "case_ids": [
+      "MP-11"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "A corrupted drawer payload sends a non-UUID detection id.",
+    "case": "",
+    "input": "POST /mobile/map/images/batch {\"detection_ids\": [\"nope\"]}",
+    "expected": "HTTP 400 Invalid tracking identification UUID array lists.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.074
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_mobile_tiles_endpoint_returns_tiles",
+    "case_ids": [
+      "MP-11"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "The Flutter map calls the mobile tiles endpoint.",
+    "case": "",
+    "input": "GET /mobile/map/areas/{area}/tiles?month=11&year=2026",
+    "expected": "HTTP 200 and a JSON list of tiles with detection ids.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.121
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_threshold_filters_sparse_cells",
+    "case_ids": [
+      "MP-06"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "The operator hides cells with fewer than 10 detections.",
+    "case": "",
+    "input": "GET .../hexbins?month=11&year=2026&threshold=10",
+    "expected": "HTTP 200 and no more tiles than the unfiltered request.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.256
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_tile_routes_are_rate_limited_to_sixty_per_minute",
+    "case_ids": [
+      "MP-09"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "A client hammers the hexbin endpoint.",
+    "case": "",
+    "input": "the decorators on the tile routes in routes/flights.py",
+    "expected": "the hexbin route carries a 60/minute slowapi limit.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_web_and_mobile_share_one_cache_key_contract",
+    "case_ids": [
+      "MP-08"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "The same area/month is opened on the web map and the app.",
+    "case": "",
+    "input": "the cache key builders in both clients",
+    "expected": "both emit hexbins_v7:{mode}:{areaId}:{year}-{month}:w{week}:t{threshold} so a pin and its hexes can never describe different windows.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.003
+  },
+  {
+    "nodeid": "test/it411/test_map_hexbins.py::test_week_cutoff_is_cumulative",
+    "case_ids": [
+      "MP-03"
+    ],
+    "module": "Map/Hexbins",
+    "type": "Integration",
+    "scenario": "An operator steps the month view through weeks W1-W4.",
+    "case": "",
+    "input": "GET .../hexbins?month=11&year=2026&week=1 .. 4",
+    "expected": "every week answers 200 and each week's total is at least the previous week's (cumulative cutoff, never a reset).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.439
+  },
+  {
+    "nodeid": "test/it411/test_mobile_app.py::test_app_declares_the_packages_and_permissions_it_uses",
+    "case_ids": [
+      "APP-08"
+    ],
+    "module": "Mobile App",
+    "type": "Integration",
+    "scenario": "A release build must ship the plugins the features rely on.",
+    "case": "",
+    "input": "mobile/pubspec.yaml and the Android manifest",
+    "expected": "secure storage, sqflite, connectivity, dio, flutter_map, geolocator and camera are declared, and the manifest asks for internet, camera and fine/coarse location.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.002
+  },
+  {
+    "nodeid": "test/it411/test_mobile_app.py::test_auto_sync_flushes_the_outbox_when_connectivity_returns",
+    "case_ids": [
+      "APP-04"
+    ],
+    "module": "Mobile App",
+    "type": "Integration",
+    "scenario": "Connectivity is restored after reports were queued offline.",
+    "case": "",
+    "input": "SyncService.syncOutbox()",
+    "expected": "the engine checks Connectivity, skips expired tokens before any upload, adopts guest rows for the signed-in account, uploads only that account's rows and surfaces one summary snackbar for failures only.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_mobile_app.py::test_expired_session_clears_storage_and_returns_to_login",
+    "case_ids": [
+      "APP-05"
+    ],
+    "module": "Mobile App",
+    "type": "Integration",
+    "scenario": "The 30-day token expires while the app is in use.",
+    "case": "",
+    "input": "any authenticated request answered with HTTP 401",
+    "expected": "ApiClient fires the unauthorized hook once (latched), main.dart clears secure storage and routes back to /login.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.002
+  },
+  {
+    "nodeid": "test/it411/test_mobile_app.py::test_guest_reports_are_adopted_by_the_signed_in_account",
+    "case_ids": [
+      "APP-06"
+    ],
+    "module": "Mobile App",
+    "type": "Integration",
+    "scenario": "A report filed while signed out is uploaded after sign-in.",
+    "case": "",
+    "input": "DatabaseHelper.adoptGuestReports(userId) called by the sync engine",
+    "expected": "guest placeholder rows are re-owned before upload, and uploads are restricted to the stored user id so another account's queued report is never published under this session.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_mobile_app.py::test_login_stores_the_session_in_secure_storage",
+    "case_ids": [
+      "APP-01"
+    ],
+    "module": "Mobile App",
+    "type": "Integration",
+    "scenario": "A citizen signs in on the device with a community account.",
+    "case": "",
+    "input": "AuthService.login() and the storage writes in _persistSession()",
+    "expected": "the token, role, user id, name, email and verification flag are written to FlutterSecureStorage, and ApiClient reads the token from that same secure store.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.003
+  },
+  {
+    "nodeid": "test/it411/test_mobile_app.py::test_offline_map_cache_and_shared_cci_scale",
+    "case_ids": [
+      "MP-07",
+      "APP-07"
+    ],
+    "module": "Mobile App",
+    "type": "Integration",
+    "scenario": "The map is reopened with no network after one successful load.",
+    "case": "",
+    "input": "MapOfflineTileCache and theme.getCciColor()",
+    "expected": "tiles are cached on disk under stable keys, map payloads use the shared map_cache table, and the CCI bands (<=2, <=5, <=10, <=20, >20) match the web map's scale.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.002
+  },
+  {
+    "nodeid": "test/it411/test_mobile_app.py::test_offline_outbox_is_durable_sqflite_storage",
+    "case_ids": [
+      "APP-03"
+    ],
+    "module": "Mobile App",
+    "type": "Integration",
+    "scenario": "The device loses connectivity while the report form is saved.",
+    "case": "",
+    "input": "DatabaseHelper schema and the outbox read path",
+    "expected": "report_outbox and report_ledger tables exist in sqflite, rows are read per owner id, and a synced row is moved to the ledger instead of being deleted before it is confirmed.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_mobile_app.py::test_report_upload_sends_photo_and_idempotency_key",
+    "case_ids": [
+      "APP-02"
+    ],
+    "module": "Mobile App",
+    "type": "Integration",
+    "scenario": "A citizen submits a report with a photo while online.",
+    "case": "",
+    "input": "ApiService.uploadReport() for one queued report",
+    "expected": "a multipart POST to /reports/ carries latitude, longitude, description, the client_report_id idempotency key and the image file, and returns the HTTP status to the caller.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.002
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_bulk_delete_purges_the_given_reports",
+    "case_ids": [
+      "RP-11"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "An admin deletes three reports in one action.",
+    "case": "",
+    "input": "DELETE /reports/bulk with three report ids",
+    "expected": "HTTP 200 \"Purged successfully\" from a single scoped delete.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_history_requires_authentication",
+    "case_ids": [
+      "RP-13"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "A stranger requests someone's report history.",
+    "case": "",
+    "input": "GET /reports/user/{uuid} without a token",
+    "expected": "HTTP 401 (history is personal data).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.071
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_invalid_status_value_is_refused",
+    "case_ids": [
+      "RP-09"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "An admin sends a status the workflow does not define.",
+    "case": "",
+    "input": "PATCH /reports/{id}/status?status=spam",
+    "expected": "HTTP 400 \"Invalid status value\" before any row is touched.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.005
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_public_feed_filters_by_status",
+    "case_ids": [
+      "RP-07"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "An admin filters the feed to verified reports only.",
+    "case": "",
+    "input": "GET /reports/?status=verified&limit=20",
+    "expected": "HTTP 200 and every returned report has status \"verified\".",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.09
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_public_feed_rejects_limit_above_cap",
+    "case_ids": [
+      "RP-06"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "A caller tries to page past the 1000-row ceiling.",
+    "case": "",
+    "input": "GET /reports/?limit=1001",
+    "expected": "HTTP 422 from the Query(le=1000) bound.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.088
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_public_feed_rejects_zero_limit",
+    "case_ids": [
+      "RP-06"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "A caller asks for a zero-size page.",
+    "case": "",
+    "input": "GET /reports/?limit=0",
+    "expected": "HTTP 422 from the Query(ge=1) bound.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.07
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_public_feed_returns_reports",
+    "case_ids": [
+      "RP-06"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "The portal's Reports page loads without signing in.",
+    "case": "",
+    "input": "GET /reports/?limit=1",
+    "expected": "HTTP 200, a JSON list of at most one report carrying every public field, with coordinates inside the Panabo City domain.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.09
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_report_detail_rejects_malformed_uuid",
+    "case_ids": [
+      "RP-04"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "A malformed identifier is used in the report detail path.",
+    "case": "",
+    "input": "GET /reports/not-a-uuid against the app router",
+    "expected": "HTTP 400 \"Invalid report ID\" (a client error, not a server error).",
+    "solution": "routes/reports.py get_report() parses the id up front and raises HTTPException(400, \"Invalid report ID\") on ValueError.",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_report_detail_returns_404_for_unknown_id",
+    "case_ids": [
+      "RP-13"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "A map popup requests a report that was deleted.",
+    "case": "",
+    "input": "GET /reports/{random-uuid}",
+    "expected": "HTTP 404 Report not found.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.107
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_status_update_is_admin_only",
+    "case_ids": [
+      "RP-10"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "A signed-in citizen tries to change a report's status.",
+    "case": "",
+    "input": "PATCH /reports/{uuid}/status?status=verified with a guest token",
+    "expected": "HTTP 403 Insufficient permissions.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_status_update_requires_authentication",
+    "case_ids": [
+      "RP-10"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "An anonymous visitor tries to verify a report.",
+    "case": "",
+    "input": "PATCH /reports/{uuid}/status?status=verified",
+    "expected": "HTTP 401 from require_role(\"admin\").",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.071
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_submit_caps_description_length",
+    "case_ids": [
+      "RP-14"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "A caller tries to store an oversized description.",
+    "case": "",
+    "input": "POST /reports/ with a 2001-character description",
+    "expected": "HTTP 400 \"Description too long (max 2000 characters)\".",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_submit_is_rate_limited_to_five_reports_per_minute",
+    "case_ids": [
+      "RP-05"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "One account floods the public feed with reports.",
+    "case": "",
+    "input": "the decorators on routes/reports.py submit_report",
+    "expected": "the route carries a 5/minute slowapi limit.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_submit_rejects_a_malformed_area_id",
+    "case_ids": [
+      "RP-04"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "A caller submits a report with a corrupted area reference.",
+    "case": "",
+    "input": "POST /reports/ area_id=\"abc\"",
+    "expected": "HTTP 400 \"Invalid area_id: 'abc'\" (not an unhandled 500).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_submit_rejects_malformed_client_report_id",
+    "case_ids": [
+      "RP-14"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "The offline outbox retries with a corrupted idempotency key.",
+    "case": "",
+    "input": "POST /reports/ client_report_id=\"ABC-not-a-uuid\"",
+    "expected": "HTTP 400 naming the invalid client_report_id.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_submit_rejects_out_of_range_coordinates",
+    "case_ids": [
+      "RP-03"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "A corrupted GPS fix sends an impossible latitude.",
+    "case": "",
+    "input": "POST /reports/ latitude=999, longitude=125.68",
+    "expected": "HTTP 400 \"Latitude/longitude out of range\"; nothing is persisted.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_submit_requires_authentication",
+    "case_ids": [
+      "RP-01"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "An anonymous visitor tries to submit a report.",
+    "case": "",
+    "input": "POST /reports/ with no Authorization header",
+    "expected": "HTTP 401 before any row is written.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.071
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_submit_stores_a_photo_less_report_for_the_signed_in_owner",
+    "case_ids": [
+      "RP-01",
+      "RP-02"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "A citizen submits a text-only report from a weak connection.",
+    "case": "",
+    "input": "POST /reports/ with lat/lng only (no photo, no client id)",
+    "expected": "HTTP 201 with a report row that has status pending, the neutral waste placeholder, ownership taken from the JWT, and photo_url None so no Cloudinary call is made.",
+    "solution": "routes/reports.py submit_report() is declared without status_code=201, so FastAPI answers 200 Created for a new row; add status_code=201 to the @router.post(\"/\") decorator (both clients already accept 200 or 201, so this is a contract fix, not a behaviour change).",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_verification_returns_the_analysis_outcome",
+    "case_ids": [
+      "RP-08"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "An admin verifies a pending report and the model runs.",
+    "case": "",
+    "input": "PATCH /reports/{id}/status?status=verified with analysis stubbed",
+    "expected": "HTTP 200, new_status verified, the analysis outcome returned and the detections list included.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.008
+  },
+  {
+    "nodeid": "test/it411/test_reports.py::test_verification_stays_200_when_inference_fails",
+    "case_ids": [
+      "RP-12"
+    ],
+    "module": "Reports",
+    "type": "Functional",
+    "scenario": "The model errors on a corrupted report photo.",
+    "case": "",
+    "input": "PATCH status=verified with the analysis seam returning \"failed\"",
+    "expected": "still HTTP 200, analysis_status \"failed\" and no detections; the report stays verified and keeps its placeholder waste type.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.009
+  },
+  {
+    "nodeid": "test/it411/test_security.py::test_injection_attempts_are_rejected_as_invalid_ids",
+    "case_ids": [
+      "SEC-06"
+    ],
+    "module": "Security",
+    "type": "Security",
+    "scenario": "A malicious client puts SQL into a path identifier.",
+    "case": "",
+    "input": "GET /flights/areas/1%20OR%201=1/hexbins?month=11&year=2026",
+    "expected": "HTTP 400 invalid UUID, never a 500 or a data leak.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.072
+  },
+  {
+    "nodeid": "test/it411/test_security.py::test_passwords_are_stored_as_argon2_hashes",
+    "case_ids": [
+      "SEC-03"
+    ],
+    "module": "Security",
+    "type": "Security",
+    "scenario": "The users table is inspected for reversible credentials.",
+    "case": "",
+    "input": "SELECT password_hash FROM users LIMIT 1 (read-only)",
+    "expected": "the stored value is an Argon2id PHC string, never plaintext.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.241
+  },
+  {
+    "nodeid": "test/it411/test_security.py::test_plain_http_is_redirected_to_tls",
+    "case_ids": [
+      "SEC-01"
+    ],
+    "module": "Security",
+    "type": "Security",
+    "scenario": "A client calls the API over plain HTTP.",
+    "case": "",
+    "input": "GET http://<railway-host>/ (no follow)",
+    "expected": "301 with a Location on https and the HTTPS origin answering 200.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.263
+  },
+  {
+    "nodeid": "test/it411/test_security.py::test_rate_limiter_keys_on_the_cloudflare_visitor_ip",
+    "case_ids": [
+      "SEC-07"
+    ],
+    "module": "Security",
+    "type": "Security",
+    "scenario": "Two visitors behind the same Cloudflare edge address.",
+    "case": "",
+    "input": "limiter_key() with and without CF-Connecting-IP",
+    "expected": "the header value is the bucket key; without it the socket address is used (one visitor cannot exhaust the other's quota).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_security.py::test_role_is_read_from_the_database_not_the_token",
+    "case_ids": [
+      "SEC-05"
+    ],
+    "module": "Security",
+    "type": "Security",
+    "scenario": "A demoted admin keeps a 30-day token that still claims admin.",
+    "case": "",
+    "input": "token role=admin, database row role=community",
+    "expected": "get_current_user returns the database role (community), so the admin guard denies the request.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.002
+  },
+  {
+    "nodeid": "test/it411/test_security.py::test_security_headers_are_present_on_api_responses",
+    "case_ids": [
+      "SEC-02"
+    ],
+    "module": "Security",
+    "type": "Security",
+    "scenario": "An auditor inspects the deployed API's response headers.",
+    "case": "",
+    "input": "GET / on the Railway origin",
+    "expected": "CSP with frame-ancestors 'none', X-Frame-Options DENY, X-Content-Type-Options nosniff and a Referrer-Policy.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.069
+  },
+  {
+    "nodeid": "test/it411/test_security.py::test_token_issued_before_a_password_change_is_rejected",
+    "case_ids": [
+      "SEC-04"
+    ],
+    "module": "Security",
+    "type": "Security",
+    "scenario": "An attacker replays a token from before the victim reset.",
+    "case": "",
+    "input": "a valid HS256 token minted 10 minutes ago, user row with password_changed_at = now",
+    "expected": "HTTP 401 Could not validate credentials.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.02
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_admin_self_deletion_is_refused",
+    "case_ids": [
+      "UA-12"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "An admin attempts to delete the account they are signed in as.",
+    "case": "",
+    "input": "DELETE /auth/users/{uuid} where remove_user refuses self-deletion",
+    "expected": "HTTP 400 with the self-deletion detail; no rows are deleted.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_admin_user_list_returns_the_accounts",
+    "case_ids": [
+      "UA-10"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "An admin opens the user management page.",
+    "case": "",
+    "input": "GET /auth/users with an admin token",
+    "expected": "HTTP 200 and a JSON list (the empty stub database returns []).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_login_issues_a_session_for_valid_credentials",
+    "case_ids": [
+      "UA-04"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A community account signs in with the right password.",
+    "case": "",
+    "input": "login_user(db, \"JUAN@example.com \", \"secret123\")",
+    "expected": "a bearer access token plus the user payload (role community), and last_login is stamped.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.121
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_login_refuses_a_wrong_password_without_leaking_which_field_failed",
+    "case_ids": [
+      "UA-05"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A caller guesses a password for a real account.",
+    "case": "",
+    "input": "login_user() with the correct email and a wrong password",
+    "expected": "HTTP 401 with the generic \"Invalid email or password\" message and no token issued.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.12
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_login_route_is_rate_limited_to_five_attempts_per_minute",
+    "case_ids": [
+      "UA-06"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A script tries to brute-force an account.",
+    "case": "",
+    "input": "the decorators on routes/auth.py login_user endpoint",
+    "expected": "the login route carries a 5/minute slowapi limit.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_password_hash_round_trip",
+    "case_ids": [
+      "SEC-03"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A stored password hash verifies only the original password.",
+    "case": "",
+    "input": "\"correct horse\" hashed, then verified against itself and \"wrong horse\"",
+    "expected": "True for the original, False for the different password.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.18
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_password_policy_enforces_length_bounds",
+    "case_ids": [
+      "UA-02"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "Boundary check on the server-side password policy.",
+    "case": "",
+    "input": "5 characters, then 129 characters",
+    "expected": "HTTP 400 for both; 6 and 128 characters are accepted.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.0
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_profile_endpoint_requires_authentication",
+    "case_ids": [
+      "UA-11"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "Anonymous visitor requests a user profile.",
+    "case": "",
+    "input": "GET /users/{random-uuid} without Authorization header",
+    "expected": "HTTP 401 Could not validate credentials.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_profile_endpoint_returns_404_for_missing_user",
+    "case_ids": [
+      "UA-11"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A signed-in user opens a profile id that does not exist.",
+    "case": "",
+    "input": "GET /users/{random-uuid} with a guest token",
+    "expected": "HTTP 404 with the \"profile record could not be found\" detail.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_profile_endpoint_returns_public_fields",
+    "case_ids": [
+      "UA-11"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A signed-in reader opens an existing profile.",
+    "case": "",
+    "input": "GET /users/{uuid} with the profile service returning a user row",
+    "expected": "HTTP 200 with id, name and email only (no password hash).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.005
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_profile_service_rejects_non_uuid_identifier",
+    "case_ids": [
+      "UA-11"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "The profile service receives a malformed user identifier.",
+    "case": "",
+    "input": "user_id=\"not-a-uuid\"",
+    "expected": "None is returned (no database call, no unhandled ValueError).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_register_refuses_an_email_that_already_has_an_account",
+    "case_ids": [
+      "UA-03"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A citizen signs up with an address that is already registered.",
+    "case": "",
+    "input": "register_user() where the users lookup returns the existing row",
+    "expected": "HTTP 409 \"An account with this email already exists.\" and no second row is added.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.002
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_register_schema_accepts_the_mobile_payload",
+    "case_ids": [
+      "UA-01"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A citizen submits a complete sign-up form.",
+    "case": "",
+    "input": "name, valid email, 8-character password, accepted_terms_version=1.0",
+    "expected": "RegisterRequest validates and preserves the submitted values.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.007
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_register_schema_rejects_unknown_role_field",
+    "case_ids": [
+      "UA-02"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A client tries to self-assign the admin role at sign-up.",
+    "case": "",
+    "input": "valid body plus role=admin",
+    "expected": "ValidationError (extra fields are forbidden), role is never accepted.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_register_schema_requires_terms_version",
+    "case_ids": [
+      "UA-02"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "Sign-up without recorded legal consent.",
+    "case": "",
+    "input": "name, email and password only",
+    "expected": "ValidationError for the missing accepted_terms_version.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_user_list_requires_admin_role",
+    "case_ids": [
+      "UA-09"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A community account calls the admin-only user list.",
+    "case": "",
+    "input": "GET /auth/users with a community token",
+    "expected": "HTTP 403 Insufficient permissions.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_verify_email_accepts_the_latest_valid_code",
+    "case_ids": [
+      "UA-07"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A citizen enters the 6-digit code from the verification mail.",
+    "case": "",
+    "input": "verify_email_code() with the matching hashed code row",
+    "expected": "True, the user is marked verified and the code is consumed.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.131
+  },
+  {
+    "nodeid": "test/it411/test_user_account.py::test_verify_email_requires_six_digit_code",
+    "case_ids": [
+      "UA-08"
+    ],
+    "module": "User Account",
+    "type": "Functional",
+    "scenario": "A client posts a truncated email verification code.",
+    "case": "",
+    "input": "POST /auth/verify-email with code=\"12345\"",
+    "expected": "HTTP 422 (schema requires exactly 6 characters).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.006
+  },
+  {
+    "nodeid": "test/it411/test_web_portal.py::test_admin_routes_are_gated_by_the_role_hierarchy",
+    "case_ids": [
+      "WEB-02"
+    ],
+    "module": "Web Portal",
+    "type": "System",
+    "scenario": "A community session opens an admin-only portal route.",
+    "case": "",
+    "input": "/portal/manage-reports, /portal/upload, /portal/settings, /portal/draw",
+    "expected": "those routes sit behind ProtectedRoute allowedRoles=[\"admin\"], which compares roles with roleHierarchy and redirects to \"/\" when the session is lower than admin.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.003
+  },
+  {
+    "nodeid": "test/it411/test_web_portal.py::test_deployed_portal_origin_is_allowed_by_the_api",
+    "case_ids": [
+      "WEB-07"
+    ],
+    "module": "Web Portal",
+    "type": "System",
+    "scenario": "A visitor's browser on the published portal calls the API.",
+    "case": "",
+    "input": "GET /reports/ from the portal origin against the Railway API",
+    "expected": "the API answers 200 with Access-Control-Allow-Origin echoing the published portal, so the baked build targets a reachable API and the client guard (no VITE_API_URL -> startup error) is the only local-build fallback.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.08
+  },
+  {
+    "nodeid": "test/it411/test_web_portal.py::test_deployed_portal_serves_the_spa_shell",
+    "case_ids": [
+      "WEB-01"
+    ],
+    "module": "Web Portal",
+    "type": "System",
+    "scenario": "An anonymous visitor opens the portal root URL.",
+    "case": "",
+    "input": "GET https://trashvision.pages.dev/",
+    "expected": "HTTP 200 text/html with the React root node and the TrashVision title, plus a hashed module script (the built bundle).",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.769
+  },
+  {
+    "nodeid": "test/it411/test_web_portal.py::test_map_area_drawing_persists_the_polygon",
+    "case_ids": [
+      "WEB-03"
+    ],
+    "module": "Web Portal",
+    "type": "System",
+    "scenario": "An admin draws a new monitored area on the map and saves it.",
+    "case": "",
+    "input": "the Leaflet-Geoman draw handler in the area drawer page",
+    "expected": "pm:create captures the drawn polygon, the overlap pre-check runs, and the polygon is POSTed to /areas/create.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.003
+  },
+  {
+    "nodeid": "test/it411/test_web_portal.py::test_offline_reload_uses_the_shared_cache_contract",
+    "case_ids": [
+      "WEB-06"
+    ],
+    "module": "Web Portal",
+    "type": "System",
+    "scenario": "The map is reloaded with no network after one successful load.",
+    "case": "",
+    "input": "mapCache.ts, the hexbin hook key and the map's cached chip",
+    "expected": "IndexedDB keeps the payloads under the shared keys (hexbins_v7:{mode}:{areaId}:{year}-{month}:w{week}:t{threshold}, areas_v1 preserved on trim) and the map renders a Cached chip.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  },
+  {
+    "nodeid": "test/it411/test_web_portal.py::test_production_build_passes",
+    "case_ids": [
+      "WEB-05"
+    ],
+    "module": "Web Portal",
+    "type": "System",
+    "scenario": "The deploy workflow builds the portal before publishing it.",
+    "case": "",
+    "input": "npm run build (tsc -b && vite build) in web/",
+    "expected": "exit code 0 and a fresh dist/index.html bundle.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 6.753
+  },
+  {
+    "nodeid": "test/it411/test_web_portal.py::test_sector_drawer_requests_the_hex_cell_images",
+    "case_ids": [
+      "WEB-04"
+    ],
+    "module": "Web Portal",
+    "type": "System",
+    "scenario": "A user clicks a hex cell to see the detections inside it.",
+    "case": "",
+    "input": "the drawer handler in MapView",
+    "expected": "the selected cell's detection ids are POSTed to /flights/areas/{id}/images/batch to resolve pins and thumbnails.",
+    "solution": "",
+    "status": "PASSED",
+    "error": "",
+    "duration": 0.001
+  }
+]

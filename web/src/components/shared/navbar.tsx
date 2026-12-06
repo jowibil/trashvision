@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 import TVLogo from "@/assets/LOGO.png";
 import { Eye } from "lucide-react";
@@ -49,6 +49,24 @@ const LOCKOUT_MS = 30_000;
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const notice = sessionStorage.getItem("trashvision:auth-notice") ?? location.state?.authNotice;
+    sessionStorage.removeItem("trashvision:auth-notice");
+    if (location.state?.signOut) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("role");
+      localStorage.removeItem("user_name");
+      sessionStorage.clear();
+    }
+    if (notice === "signed-out") toast.success("Signed out.", { id: "auth-notice" });
+    if (notice === "admin-required") toast.error("Admin access is required. Sign in with an admin account.", { id: "auth-notice" });
+    if (notice === "session-expired") toast.error("Your session expired. Sign in again.", { id: "auth-notice" });
+    if (location.state?.authNotice || location.state?.signOut) {
+      navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null });
+    }
+  }, [location, navigate]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showAdminHint, setShowAdminHint] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -58,6 +76,7 @@ export default function Navbar() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
@@ -69,13 +88,13 @@ export default function Navbar() {
     e.preventDefault();
     e.stopPropagation();
     if (isLocked) {
-      toast.error("Too many attempts. Please wait 30 seconds.");
+      setLoginError("Too many attempts. Please wait before trying again.");
       return;
     }
 
     if (loginAttempts >= MAX_LOGIN_ATTEMPTS) {
       setIsLocked(true);
-      toast.error("Security Lock: Too many attempts.");
+      setLoginError("Too many attempts. Please wait 30 seconds and try again.");
       setTimeout(() => {
         setIsLocked(false);
         setLoginAttempts(0);
@@ -83,6 +102,7 @@ export default function Navbar() {
       return;
     }
 
+    setLoginError("");
     setLoading(true);
 
     try {
@@ -121,16 +141,17 @@ export default function Navbar() {
         setEmail("");
         setPassword("");
 
-        toast.error("Access Denied.");
+        setLoginError("This account doesn’t have admin access.");
       }
     } catch (error: any) {
       if (error.response?.status === 429) {
         setIsLocked(true);
-        toast.error("Rate limit exceeded. Try again later.");
+        setLoginError("Too many sign-in requests. Please wait before trying again.");
         setTimeout(() => setIsLocked(false), LOCKOUT_MS);
       } else {
         setLoginAttempts((prev) => prev + 1);
-        toast.error(error.response?.data?.detail || "Login failed");
+        const detail: unknown = error.response?.data?.detail;
+        setLoginError(typeof detail === "string" ? detail : "Couldn't sign in. Check your connection and try again.");
       }
 
       // Failed attempt: empty the form so denied/rejected credentials
@@ -275,6 +296,7 @@ export default function Navbar() {
                 {loading ? "Verifying..." : "Log In"}
               </button>
             </div>
+            {loginError && <p role="alert" className="text-sm font-medium text-red-800">{loginError}</p>}
           </form>
         ) : null}
 

@@ -452,7 +452,7 @@ const HistoricalTrashLogs: React.FC = () => {
     new Map<string, HTMLButtonElement>(),
   );
 
-  const { areas } = useAreas();
+  const { areas, failed: areasFailed, refresh: refreshAreas } = useAreas();
 
   // Debounced search: typed value updates instantly (input feels live),
   // the query fires 300ms after typing stops. Page reset + selection clear
@@ -741,7 +741,7 @@ const HistoricalTrashLogs: React.FC = () => {
         ? (response.data.items as DetectionRow[])
         : [];
 
-      await exportTrashLogsExcel(rows, {
+      const started = await exportTrashLogsExcel(rows, {
         filters: {
           type: selectedType,
           area: selectedAreaId,
@@ -751,6 +751,7 @@ const HistoricalTrashLogs: React.FC = () => {
           areas?.find((a: Area) => String(a.area_id) === String(areaId))
             ?.area_name || "Unassigned sector",
       });
+      if (started) toast.success("Excel download started.");
     } catch (err) {
       console.error("Excel export failed:", err);
       toast.error("Couldn't generate the Excel file. Please try again.");
@@ -871,6 +872,7 @@ const HistoricalTrashLogs: React.FC = () => {
               <select
                 id="filter-area"
                 value={selectedAreaId}
+                aria-describedby={areasFailed ? "logs-area-load-error" : undefined}
                 onChange={(e) => handleAreaChange(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-100/70 focus-visible:ring-2 focus-visible:ring-[#005D90]/30 transition-all duration-150 ease-out cursor-pointer"
               >
@@ -881,6 +883,7 @@ const HistoricalTrashLogs: React.FC = () => {
                   </option>
                 ))}
               </select>
+              {areasFailed && <p id="logs-area-load-error" role="alert" className="text-xs text-red-800">Couldn't load area filter options. <button type="button" className="font-semibold underline" onClick={refreshAreas}>Retry</button></p>}
             </div>
 
             <div className="space-y-1.5 text-left">
@@ -953,7 +956,7 @@ const HistoricalTrashLogs: React.FC = () => {
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[10px] font-black text-[#005D90] uppercase tracking-wider hover:bg-blue-50 hover:border-blue-100 transition-colors duration-150 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[#005D90] focus-visible:outline-offset-2 motion-reduce:transition-none"
                 title="Export filtered logs to Excel (.xlsx)"
               >
-                <FileDown size={13} aria-hidden="true" /> Export Excel
+                <FileDown size={13} aria-hidden="true" /> {isExporting ? "Preparing export…" : "Export Excel"}
               </button>
               <span
                 className="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md text-[10px] font-black tabular-nums border border-slate-200/60"
@@ -963,6 +966,7 @@ const HistoricalTrashLogs: React.FC = () => {
               </span>
             </div>
           </div>
+          {totalRecords > EXPORT_HARD_CAP && <p className="px-6 py-2 text-sm text-slate-600">Excel export includes the first {EXPORT_HARD_CAP.toLocaleString()} matching records. Narrow the filters to export a smaller set.</p>}
 
           <div ref={listTopRef} className="overflow-x-auto">
             <table className="logs-table w-full text-left border-collapse">

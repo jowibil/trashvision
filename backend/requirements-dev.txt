@@ -2,3 +2,5 @@
 # Deliberately NOT in requirements.txt: the production image runs no tests, and
 # the deploy is gated by branch-checks running these before promotion.
 pytest==8.4.2
+# IT411 system test log sheet generator (docs/it411/build_test_log_xlsx.py)
+openpyxl==3.1.5

@@ -22,6 +22,7 @@ import { Maximize2 } from "lucide-react";
 import { classifyCci, hexbinTilesToFeatureCollection, DRONE_K_FACTOR, CCI_LEGEND_ITEMS, getCciColor } from "../services/hooks/useHexbins";
 import api from "../api/axios";
 import { SectorDrawer } from "../components/ui/aside";
+import toast from "react-hot-toast";
 import { MapOverlays } from "../components/ui/mapOverlays";
 import { AnnotatedImage } from "../components/shared/AnnotatedImage";
 import L from "leaflet";
@@ -96,6 +97,7 @@ function ImageWithBoundingBoxes({
     try {
       const dataUrl = canvas.toDataURL("image/jpeg", 0.95);
       const newTab = window.open();
+      if (!newTab) toast.error("The image tab was blocked. Allow pop-ups and try again.");
       if (newTab) {
         newTab.document.write(`
           <html>
@@ -119,7 +121,7 @@ function ImageWithBoundingBoxes({
         err,
       );
       // Fallback in case of CORS security protection blocks canvas context extraction
-      window.open(imageUrl, "_blank");
+      if (!window.open(imageUrl, "_blank")) toast.error("Couldn't open the image tab. Allow pop-ups and try again.");
     }
   };
 
@@ -184,11 +186,14 @@ function ZoomTracker({ setZoom }: { setZoom: (z: number) => void }) {
 }
 
 export default function Maps() {
-  const { areas } = useAreas();
+  const { areas, failed: areasFailed, refresh: refreshAreas } = useAreas();
   const [map, setMap] = useState<L.Map | null>(null);
   const [week, setWeek] = useState(4);
   const searchRef = useRef<HTMLDivElement>(null);
-  const { reportGeoJSON } = useReports("verified");
+  const { reportGeoJSON, failed: reportPinsFailed, refresh: refreshReportPins } = useReports("verified");
+  const [reportDetailFailed, setReportDetailFailed] = useState(false);
+  const [reportDetailRetry, setReportDetailRetry] = useState(0);
+  const [sectorFailures, setSectorFailures] = useState<Record<string, () => void>>({});
   const [isOpen, setIsOpen] = useState(false);
   const [currentArea, setCurrentArea] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -231,6 +236,8 @@ export default function Maps() {
     latestDetectionAt,
     loading,
     isStale,
+    failed: hexFailed,
+    previousFilters,
     refetch,
   } = useAreaHexbins(currentArea?.area_id, selectedDate, week, threshold, viewMode);
 
@@ -278,7 +285,7 @@ export default function Maps() {
 
   // Raw points are only needed for the zoom>=18 pin layer — fetch lazily on
   // first close zoom, cached per area for the session.
-  const rawCollection = useLazyAreaCollection(currentArea?.area_id, zoom >= 18, {
+  const { points: rawCollection, failed: detectionPinsFailed, refresh: refreshDetectionPins } = useLazyAreaCollection(currentArea?.area_id, zoom >= 18, {
     month: selectedDate.getMonth() + 1,
     year: selectedDate.getFullYear(),
     week,
@@ -308,13 +315,10 @@ export default function Maps() {
         // confidence, bbox) instead of embedding them in every hexbin.
         const hexKey = [...pinsInHex].sort().join(",");
         setSelectedHexId(pinsInHex.length > 0 ? hexKey : null);
-        if (
-          pinsInHex.length > 0 &&
-          currentArea &&
-          !batchDetailsRef.current[hexKey] &&
-          !batchInFlight.current.has(hexKey)
-        ) {
+        const loadSectorDetails = () => {
+          if (!pinsInHex.length || !currentArea || batchDetailsRef.current[hexKey] || batchInFlight.current.has(hexKey)) return;
           batchInFlight.current.add(hexKey);
+          setSectorFailures((prev) => { const next = { ...prev }; delete next[hexKey]; return next; });
           api
             .post(`/flights/areas/${currentArea.area_id}/images/batch`, {
               detection_ids: pinsInHex,
@@ -342,17 +346,11 @@ export default function Maps() {
             })
             .catch((err) => {
               console.error("Sector details fetch error", err);
-              // Resolve to empty so the drawer renders its fallback cards
-              // instead of skeletons that would never clear (a network
-              // error must not read as eternal loading).
-              batchDetailsRef.current = {
-                ...batchDetailsRef.current,
-                [hexKey]: [],
-              };
-              setBatchDetails(batchDetailsRef.current);
+              setSectorFailures((prev) => ({ ...prev, [hexKey]: loadSectorDetails }));
             })
             .finally(() => batchInFlight.current.delete(hexKey));
-        }
+        };
+        loadSectorDetails();
 
         const center = turf.center(feature);
         const [lng, lat] = center.geometry.coordinates;
@@ -478,6 +476,7 @@ export default function Maps() {
     ? selectedItem?.id
     : undefined;
   useEffect(() => {
+    setReportDetailFailed(false);
     if (!selectedReportId) return;
     let cancelled = false;
     api
@@ -528,12 +527,15 @@ export default function Maps() {
         );
       })
       .catch((error) => {
-        console.error("Failed to fetch report detail:", error?.message);
+        if (!cancelled) {
+          setReportDetailFailed(true);
+          console.error("Failed to fetch report detail:", error?.message);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [selectedReportId]);
+  }, [selectedReportId, reportDetailRetry]);
 
   const visiblePins = useMemo(() => {
     const points = rawCollection ?? [];
@@ -802,6 +804,7 @@ export default function Maps() {
           <div className="absolute top-3 left-14 sm:top-4 sm:left-20 z-1000 flex items-center gap-2">              <button
                 type="button"
                 onClick={() => refetch()}
+                disabled={loading || !currentArea}
                 aria-label="Refresh detections for this area"
                 className="flex items-center gap-2 px-2.5 sm:px-4 py-2 bg-white border-2 border-[#005D90] rounded-full shadow-lg hover:bg-slate-50 active:scale-95 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#005D90]"
               >
@@ -817,13 +820,21 @@ export default function Maps() {
             {/* Offline-first: what's on screen came from the IndexedDB map
                 cache and the background revalidation hasn't replaced it yet
                 (or failed) — mirror of mobile's "showing cached data". */}
-            {isStale && (
-              <span className="px-3 py-2 bg-white/90 border-2 border-slate-200 rounded-full shadow text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                Cached
+            {(previousFilters || isStale || hexFailed) && (
+              <span                 role="status"
+                className="px-3 py-2 bg-white/90 border-2 border-slate-200 rounded-full shadow text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                {hexFailed ? "Refresh failed" : ""}{hexFailed && (previousFilters || isStale) ? " · " : ""}{previousFilters ? "Showing previous filters" : isStale ? "Showing cached data" : ""}
               </span>
             )}
           </div>
 
+          {(areasFailed || detectionPinsFailed || (showReportPins && reportPinsFailed)) && (
+            <div role="alert" className="absolute left-3 top-14 z-[1000] space-y-1 rounded-xl bg-white p-3 text-xs text-red-800 shadow">
+              {areasFailed && <p>Couldn't load areas. <button type="button" className="font-semibold underline" onClick={refreshAreas}>Retry areas</button></p>}
+              {detectionPinsFailed && <p>Couldn't load detection pins. <button type="button" className="font-semibold underline" onClick={refreshDetectionPins}>Retry detection pins</button></p>}
+              {showReportPins && reportPinsFailed && <p>Couldn't load report pins. <button type="button" className="font-semibold underline" onClick={refreshReportPins}>Retry report pins</button></p>}
+            </div>
+          )}
           <MapOverlays
             week={week}
             setWeek={setWeek}
@@ -856,6 +867,7 @@ export default function Maps() {
           areaStatus={areaStatus}
           sectorDetections={selectedHexId ? batchDetails[selectedHexId] : undefined}
           onItemSelect={setSelectedItem}
+          onRetryDetails={selectedHexId ? sectorFailures[selectedHexId] : undefined}
         />
       </main>
 
@@ -956,6 +968,9 @@ export default function Maps() {
                 <p className="text-xs text-slate-500 font-medium leading-relaxed mt-1">
                   {selectedItem.description}
                 </p>
+                {selectedReportId && reportDetailFailed && (
+                  <p role="alert" className="mt-2 text-sm text-red-800">Couldn't load analysis details. <button type="button" className="font-semibold underline" onClick={() => setReportDetailRetry((n) => n + 1)}>Retry</button></p>
+                )}
               </div>
             </div>
 

@@ -6,7 +6,7 @@ import { Shield } from "lucide-react";
 import { User } from "lucide-react";
 import { UserPlus } from "lucide-react";
 import { Trash2 } from "lucide-react";
-import { Ban } from "lucide-react";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
 import { Loader2 } from "lucide-react";
 import { getUserFromToken } from "../services/tokenHelper";
 import { ROLES } from "../types/roles";
@@ -30,6 +30,11 @@ export default function UserManagement() {
 
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [roleTarget, setRoleTarget] = useState<ManagedUser | null>(null);
+  const [changingRole, setChangingRole] = useState(false);
+  const [roleError, setRoleError] = useState<string | null>(null);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -40,6 +45,8 @@ export default function UserManagement() {
     const controller = new AbortController();
 
     const fetchUsers = async () => {
+      setLoading(true);
+      setLoadFailed(false);
       try {
         const res = await api.get("auth/users/", { signal: controller.signal });
 
@@ -55,15 +62,15 @@ export default function UserManagement() {
 
         setUsers(sortedUsers);
       } catch {
-        // ... error handling
+        if (!controller.signal.aborted) setLoadFailed(true);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchUsers();
     return () => controller.abort();
-  }, [myId]);
+  }, [myId, retry]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -79,6 +86,9 @@ export default function UserManagement() {
   }, [activeMenu]);
 
   const handleRoleUpdate = async (userId: string, currentRole: string) => {
+    if (changingRole) return;
+    setChangingRole(true);
+    setRoleError(null);
     const newRole = currentRole === ROLES.ADMIN ? ROLES.COMMUNITY : ROLES.ADMIN;
 
     try {
@@ -86,11 +96,12 @@ export default function UserManagement() {
 
       setUsers((prev) => prev.map((u) => (u.user_id === userId ? { ...u, role: newRole } : u)));
 
-      toast.success(`User role updated to ${newRole}`);
+      toast.success(`${roleTarget?.name ?? "User"} is now ${newRole === ROLES.ADMIN ? "an admin" : "a community member"}.`);
+      setRoleTarget(null);
     } catch {
-      toast.error("Failed to update permission");
+      setRoleError(`Couldn't update ${roleTarget?.name ?? "this user"}'s access. Check your connection and try again.`);
     } finally {
-      setActiveMenu(null);
+      setChangingRole(false);
     }
   };
 
@@ -138,6 +149,8 @@ export default function UserManagement() {
             </div>
           ))}
         </div>
+      ) : loadFailed ? (
+        <p role="alert" className="p-4 text-sm text-red-800">Couldn't load users. <button type="button" className="font-semibold underline" onClick={() => setRetry((n) => n + 1)}>Retry</button></p>
       ) : users.length === 0 ? (
         // First-run empty state: what will appear here.
         <div className="flex flex-col items-center text-center py-16">
@@ -226,19 +239,11 @@ export default function UserManagement() {
                             type="button"
                             role="menuitem"
                             disabled={isMe}
-                            onClick={() => handleRoleUpdate(user.user_id, user.role)}
+                            onClick={() => { setRoleError(null); setRoleTarget(user); setActiveMenu(null); }}
                             className={`w-full px-4 py-2 text-left text-sm flex items-center gap-3 transition-colors duration-150 ease-out motion-reduce:transition-none ${isMe ? "text-slate-300 cursor-not-allowed" : "text-slate-600 hover:bg-slate-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#005D90] focus-visible:-outline-offset-2"}`}
                           >
                             <Shield size={16} aria-hidden="true" />
                             {isAdmin ? "Demote to Community" : "Promote to Admin"}
-                          </button>
-
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="w-full px-4 py-2 text-left text-sm text-slate-600 hover:bg-slate-50 flex items-center gap-3 transition-colors duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-[#005D90] focus-visible:-outline-offset-2 motion-reduce:transition-none"
-                          >
-                            <Ban size={16} aria-hidden="true" /> Suspend access
                           </button>
 
                           <div className="h-px bg-slate-50 my-1 mx-2" />
@@ -267,6 +272,14 @@ export default function UserManagement() {
         </div>
       )}
 
+      {roleTarget && (
+        <ConfirmDialog title={roleTarget.role === ROLES.ADMIN ? "Remove admin access?" : "Grant admin access?"}
+          destructive={roleTarget.role === ROLES.ADMIN} confirmLabel={roleTarget.role === ROLES.ADMIN ? "Remove admin access" : "Grant admin access"}
+          busy={changingRole} error={roleError} onRetry={() => void handleRoleUpdate(roleTarget.user_id, roleTarget.role)}
+          onCancel={() => { setRoleTarget(null); setRoleError(null); }} onConfirm={() => void handleRoleUpdate(roleTarget.user_id, roleTarget.role)}>
+          <strong>{roleTarget.name}</strong> {roleTarget.role === ROLES.ADMIN ? "will become a community member and lose access to admin tools." : "will gain access to the portal’s admin tools, including user management."}
+        </ConfirmDialog>
+      )}
       {userToDelete ? (
         <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
           <div

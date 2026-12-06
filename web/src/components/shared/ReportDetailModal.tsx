@@ -62,6 +62,9 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const [fullResLoaded, setFullResLoaded] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const [detailFailed, setDetailFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   // Detail fetch: null while in flight, ReportDetail once cached/fetched.
   const [detail, setDetail] = useState<ReportDetail | null>(null);
 
@@ -73,7 +76,8 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
       setDetail(null);
       return;
     }
-    setFullResLoaded(false); // fresh report → re-gate the skeleton
+    setDetailFailed(false);
+    setDetail(null);
     const cached = detailCache.get(reportId);
     if (cached) {
       setDetail(cached);
@@ -88,14 +92,19 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
         setDetail(response.data);
       })
       .catch((error: AxiosError) => {
-        // Stay silent: the modal still renders the list-row baseline photo;
-        // an unreachable API shouldn't toast-spam the viewer.
+        if (cancelled) return;
+        setDetailFailed(true);
         console.error("Failed to fetch report detail:", error.message);
       });
     return () => {
       cancelled = true;
     };
-  }, [open, reportId]);
+  }, [open, reportId, retry]);
+
+  useEffect(() => {
+    setPhotoFailed(false);
+    setFullResLoaded(false);
+  }, [reportId]);
 
   // Escape-to-close + body scroll lock, only while open.
   useEffect(() => {
@@ -182,12 +191,14 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
         <div className="p-6 space-y-5">
           {/* Full-resolution photo + AI analysis states (design §6.2) */}
           <div className="relative rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
-            {!fullResLoaded && report.photo_url && (
+            {!photoFailed && !fullResLoaded && report.photo_url && (
               <div className="absolute inset-0 animate-pulse flex items-center justify-center">
                 <MapPin className="text-slate-300" size={32} />
               </div>
             )}
-            {report.photo_url ? (
+            {photoFailed ? (
+              <p role="status" className="p-8 text-center text-sm text-slate-600">Couldn't load the report photo.</p>
+            ) : report.photo_url ? (
               hasBoxes ? (
                 <AnnotatedImage
                   imageUrl={report.photo_url}
@@ -203,6 +214,7 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
                     ],
                   }))}
                   onImageLoad={() => setFullResLoaded(true)}
+                  onImageError={() => setPhotoFailed(true)}
                   imageClassName={`max-h-[46dvh] cursor-default ${
                     fullResLoaded ? "opacity-100" : "opacity-0"
                   }`}
@@ -215,6 +227,7 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
                     fullResLoaded ? "opacity-100" : "opacity-0"
                   }`}
                   onLoad={() => setFullResLoaded(true)}
+                  onError={() => setPhotoFailed(true)}
                 />
               )
             ) : (
@@ -239,6 +252,8 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
               </div>
             )}
           </div>
+
+          {detailFailed && <p role="alert" className="text-sm text-red-800">Couldn't load analysis details. <button type="button" className="font-semibold underline" onClick={() => setRetry((n) => n + 1)}>Retry</button></p>}
 
           {/* Description — never clamped here */}
           <div className="text-left">
